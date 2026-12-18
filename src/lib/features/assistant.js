@@ -59,7 +59,7 @@ export async function chapterStats(subjectId) {
   };
 }
 
-export function buildTools({ onQuiz, config, signal } = {}) {
+export function buildTools({ onQuiz, config, signal, onStep } = {}) {
   const returned = new Set(); // search_materials 回傳過的 chunkId（用來過濾編造的出處）
   const tools = [
     {
@@ -142,7 +142,7 @@ export function buildTools({ onQuiz, config, signal } = {}) {
           timeLimit: Math.max(5, n * 2 + (typeCounts.calc || 0) * 6 + (typeCounts.essay || 0) * 8),
           title: `${s.name} 練習卷：${picked.length && picked.length < all.length ? picked.map((c) => c.title).join('、') : '綜合'}`,
           kind: 'practice', extra: focus ? `特別加強：${focus}` : '',
-        }, { config, signal });
+        }, { config, signal, onStep });
         onQuiz?.({ examId: exam.id, title: exam.title, count: exam.questions.length, timeLimit: exam.config.timeLimit });
         return { created: true, examId: exam.id, title: exam.title, questions: exam.questions.length, chapters: picked.map((c) => c.title), reviewSummary: exam.reviewLog.stats, note: '介面上已顯示「開始練習」按鈕，請告訴使用者可以點擊開始。' };
       },
@@ -182,14 +182,15 @@ function sanitizeCites(text, allowed) {
  */
 export async function askAssistant(history, { onEvent, config, signal } = {}) {
   let quiz = null;
-  const { tools, returned } = buildTools({ onQuiz: (q) => { quiz = q; }, config, signal });
+  const { tools, returned } = buildTools({ onQuiz: (q) => { quiz = q; }, config, signal, onStep: (text, info) => onEvent?.({ type: 'progress', text, ...info }) });
   // 先前已引用過的出處也允許（多輪對話）
   for (const m of history) for (const x of String(m.content || '').matchAll(/\[\[c:([^\]]+)\]\]/g)) returned.add(x[1]);
   const messages = [
     { role: 'system', content: await systemPrompt() },
     ...history.slice(-12).map((m) => ({ role: m.role, content: m.role === 'assistant' && m.trace?.length ? `${m.content}\n（上一輪使用了工具：${m.trace.map((t) => t.name).join('、')}）` : m.content })),
   ];
-  const res = await runToolLoop({ messages, tools, maxSteps: 7, onEvent, config, signal });
+  // 串流：最後的回答逐字顯示（onEvent 收到 {type:'delta', text}）
+  const res = await runToolLoop({ messages, tools, maxSteps: 7, onEvent, config, signal, stream: true });
   const trace = res.trace.map((t) => ({ name: t.name, args: t.args, ok: t.ok, ms: t.ms, summary: summarize(t) }));
   let content = res.content;
   if (!content && res.exhausted) content = '（工具呼叫次數到上限，請把問題拆小一點再問一次）';

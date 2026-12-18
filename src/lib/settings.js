@@ -8,8 +8,11 @@ export const PROVIDERS = {
     keyUrl: 'https://aistudio.google.com/apikey',
     // 2026-12-18 實測：flash-lite 1–3 秒回應且穩定；完整 flash 系列常 40–100 秒或 503
     defaultModels: { main: 'gemini-3.5-flash-lite', reflect: 'gemini-3.5-flash-lite' },
-    fallbackModel: 'gemini-3.5-flash-lite',
-    suggestions: ['gemini-3.5-flash-lite', 'gemini-3.7-flash', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'],
+    // 備援：主模型回 503／429 時改用。必須和主模型「不同」才有意義（之前兩者相同，備援從沒生效過）。
+    // 2026-12-18 Gemini 過載時實測：3.5-flash-lite 8 次只成功 1 次；3.1-flash-lite 3/3 成功、1–1.6 秒；
+    // flash-lite-latest 有 503；2.5 系列已下架（404）
+    fallbackModel: 'gemini-3.1-flash-lite',
+    suggestions: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite','gemini-3.7-flash', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'],
     modelFilter: (id) => /gemini/i.test(id) && !/(tts|image|embedding|omni|aqa)/i.test(id),
   },
   groq: {

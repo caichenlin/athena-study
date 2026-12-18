@@ -3,7 +3,7 @@ import { createContext, useContext, useState, useMemo, Fragment } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db.js';
 import { highlightTerms } from '../lib/rag/bm25.js';
-import { Modal } from './ui.jsx';
+import { Modal, Skeleton } from './ui.jsx';
 
 const Ctx = createContext({ open: () => {} });
 export const useSource = () => useContext(Ctx);
@@ -19,13 +19,14 @@ function Highlighted({ text, terms }) {
 }
 
 function SourceModal({ state, onClose, onNav }) {
-  const chunk = useLiveQuery(() => db.chunks.get(state.id), [state.id]);
+  // 找不到時 get() 回傳 undefined，和「載入中」分不出來，所以轉成 null
+  const chunk = useLiveQuery(() => db.chunks.get(state.id).then((x) => x ?? null), [state.id]);
   const mat = useLiveQuery(() => (chunk ? db.materials.get(chunk.materialId) : undefined), [chunk?.materialId]);
   const terms = useMemo(() => (state.query ? highlightTerms(state.query) : []), [state.query]);
   const go = (d) => chunk && onNav(`${chunk.materialId}_p${chunk.page + d}`);
   return (
     <Modal open onClose={onClose} title="講義原文" wide>
-      {chunk === undefined ? <span className="spinner" /> : !chunk ? <p className="muted">找不到這段原文（檔案可能已被刪除）。</p> : (
+      {chunk === undefined ? <div aria-busy="true" style={{ display: 'grid', gap: 10 }}><Skeleton w="40%" /><Skeleton /><Skeleton /><Skeleton w="75%" /></div> :!chunk ? <p className="muted">找不到這段原文（檔案可能已被刪除）。</p> : (
         <>
           <div className="row between" style={{ marginBottom: 10 }}>
             <div className="row" style={{ gap: 8 }}>

@@ -36,7 +36,9 @@ try {
   // 審題紀錄：交卷前不顯示題目
   await page.click('.review-log summary');
   const logText = await page.$eval('.review-log', (n) => n.innerText);
-  const exam = (await idb(page, 'exams'))[0];
+  // 示範模式已有考卷：用網址上的 id 找這次產生的那份，而不是資料庫第一筆
+  const examId = decodeURIComponent(await page.evaluate(() => location.hash.match(/exam\/([^/?]+)/)[1]));
+  const exam = (await idb(page, 'exams')).find((e) => e.id === examId);
   const leaked = exam.questions.some((q) => logText.includes(q.stem.slice(0, 15)));
   log('review log before submit:', logText.split('\n')[0], '| stems leaked:', leaked);
 
@@ -72,8 +74,8 @@ try {
   log('confirm modal:', await page.$eval('.modal', (n) => n.innerText.replace(/\s+/g, ' ').slice(0, 120)));
   await clickText(page, '確定交卷', '.modal button');
   await page.waitForFunction(() => document.querySelector('.score-big'), { timeout: 120000 });
-  const att = (await idb(page, 'attempts'))[0];
-  log('score:', await page.$eval('.score-big', (n) => n.innerText.replace(/\s+/g, '')), '| per question:', qs.map((q) => `${q.type}:${att.results[q.id].earned}/${q.points}`).join(' '));
+  const att = (await idb(page, 'attempts')).find((a) => a.examId === exam.id);
+  log('score:', await page.$eval('.score-big', (n) => n.getAttribute('aria-label')), '| per question:', qs.map((q) => `${q.type}:${att.results[q.id].earned}/${q.points}`).join(' '));
   const wrongs = await idb(page, 'wrongs');
   log('wrongs written:', wrongs.length, wrongs.map((w) => w.question.type).join(','));
   log('result badges:', await page.$$eval('.qreview .badge.ok, .qreview .badge.bad', (b) => b.map((x) => x.textContent).filter((t) => /[✓✕△]/.test(t)).join(' ')));

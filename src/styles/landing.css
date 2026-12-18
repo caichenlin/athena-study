@@ -6,7 +6,17 @@ html.landing-html.lenis, html.landing-html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 
 .landing { position: relative; color: var(--ink); overflow-x: clip; }
+/* 換色背景：四層純色疊在一起，只切換 opacity（合成層動畫，不重畫） */
 .bg-layer { position: fixed; inset: 0; z-index: -1; background: #0d1b66; }
+.bg-layer > i { position: absolute; inset: 0; opacity: 0; transition: opacity .7s var(--ease); }
+.bg-layer > [data-t='night'] { background: #0d1b66; }
+.bg-layer > [data-t='marble'] { background: #f6f3ec; }
+.bg-layer > [data-t='cobalt'] { background: #1f3bd6; }
+.bg-layer > [data-t='ink'] { background: #101018; }
+.landing[data-tone='night'] .bg-layer > [data-t='night'],
+.landing[data-tone='marble'] .bg-layer > [data-t='marble'],
+.landing[data-tone='cobalt'] .bg-layer > [data-t='cobalt'],
+.landing[data-tone='ink'] .bg-layer > [data-t='ink'] { opacity: 1; }
 .landing.static .bg-layer { display: none; }
 
 /* ---------- Header ---------- */
@@ -30,6 +40,9 @@ html.landing-html.lenis, html.landing-html.lenis body { height: auto; }
 .hero-media { background: #0d1b66; }
 /* 影片偏右有雅典娜像，手機直式時把焦點往右移，讓雕像留在畫面內 */
 .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; }
+/* 影片可以播放後才淡入，蓋在封面上（封面和影片第一格是同一張，切換時看不出接縫） */
+.hero-video { opacity: 0; transition: opacity .8s var(--ease); }
+.hero-video.on { opacity: 1; }
 /* 深色遮罩：上下壓暗、標題區域再加一層，讓白字清楚；保留右側雕像的光 */
 .hero-shade { position: absolute; inset: 0; background:
   radial-gradient(55% 45% at 50% 47%, rgba(8, 12, 40, .55), transparent 75%),
@@ -38,7 +51,7 @@ html.landing-html.lenis, html.landing-html.lenis body { height: auto; }
 .hero-sub { text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
 .hero-copy { position: relative; padding: 0 22px; max-width: 980px; }
 .hero-eyebrow { font-family: var(--display); letter-spacing: .32em; font-size: 13px; color: var(--gold-soft); margin-bottom: 22px; }
-.hero-title { font-family: var(--serif); font-weight: 700; font-size: clamp(40px, 7.4vw, 96px); line-height: 1.12; margin: 0 0 24px; letter-spacing: .02em; }
+.hero-title { font-family: 'Athena Hero', var(--serif); font-weight: 700; font-size: clamp(40px, 7.4vw, 96px); line-height: 1.12; margin: 0 0 24px; letter-spacing: .02em; }
 .hero-sub { font-size: clamp(15px, 1.6vw, 18px); line-height: 1.9; color: rgba(255, 255, 255, .82); max-width: 640px; margin: 0 auto 34px; }
 .hero-cta, .finale-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .l-btn { min-height: 50px; padding: 0 30px; font-size: 16px; border-radius: 999px; }
@@ -66,9 +79,11 @@ html.landing-html.lenis, html.landing-html.lenis body { height: auto; }
 .landing.static .tone-cobalt { background: var(--cobalt); }
 .landing.static .tone-ink { background: #101018; }
 .ch-numeral { position: absolute; top: 50%; left: 50%; translate: -50% -50%; font-family: var(--display); font-weight: 700; font-size: clamp(200px, 36vw, 520px); line-height: 1; opacity: .06; pointer-events: none; user-select: none; }
+.ch-numeral::before { content: attr(data-n); }
 .ch-text { position: relative; max-width: 520px; }
 .ch-no { font-family: var(--display); font-size: 15px; letter-spacing: .2em; opacity: .7; margin-bottom: 8px; }
 .ch-eyebrow { font-family: var(--display); font-size: 14px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); margin-bottom: 18px; }
+.tone-marble .ch-eyebrow { color: var(--gold-ink); }
 .tone-cobalt .ch-eyebrow { color: var(--gold-soft); }
 .chapter h2 { font-family: var(--serif); font-size: clamp(32px, 4.6vw, 60px); line-height: 1.2; margin-bottom: 24px; }
 .ch-body { font-size: 16.5px; line-height: 2; opacity: .85; margin: 0; }
@@ -82,6 +97,7 @@ html.landing-html.lenis, html.landing-html.lenis body { height: auto; }
 .tone-cobalt .statue { --halo: rgba(255, 255, 255, .26); }
 .tone-ink .statue { --halo: rgba(243, 233, 207, .2); }
 .statue-flip { height: 100%; flex: none; }
+.statue-flip picture { display: contents; }
 .statue-flip.mirror { transform: scaleX(-1); }
 /* 只用高度決定尺寸：圖片盒子與圖片本身一樣大，底部漸隱的遮罩才會落在圖片的真正底邊 */
 .statue img { display: block; height: 100%; width: auto; max-width: none; user-select: none;

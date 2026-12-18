@@ -5,7 +5,7 @@ import { db } from '../lib/db.js';
 import { createExam, distributeByStyle } from '../lib/features/exam.js';
 import { getStyle } from '../lib/features/style.js';
 import { QTYPES, QTYPE_KEYS, DIFFICULTIES } from '../lib/qtypes.js';
-import { PageHead, AiButton, ErrorNote, Empty } from '../components/ui.jsx';
+import { PageHead, AiButton, ErrorNote, Empty, GenProgress, KeyHint, PageSkeleton } from '../components/ui.jsx';
 
 function Stepper({ value, onChange, min = 0, max = 20 }) {
   return (
@@ -52,9 +52,9 @@ function ExamForm({ subjects }) {
   const submit = async () => {
     setErr(null);
     try {
-      const exam = await createExam({ subjectId, chapterIds: selected, types, difficulty, timeLimit }, { onStep: setStep });
+      const exam = await createExam({ subjectId, chapterIds: selected, types, difficulty, timeLimit }, { onStep: (text, info) => setStep(text ? { text, ...info } : null) });
       nav(`/app/exam/${exam.id}`);
-    } catch (e) { setErr(e.message); setStep(null); }
+    } catch (e) { setErr(e); setStep(null); }
   };
 
   return (
@@ -106,10 +106,12 @@ function ExamForm({ subjects }) {
       </div>
 
       <div className="row" style={{ marginTop: 6 }}>
-        <AiButton onClick={submit} loading={!!step} disabled={!total || total > 30 || !subjectId}>{step || `產生考卷（${total} 題・${timeLimit} 分鐘）`}</AiButton>
-        {step && <span className="small muted">出題 → AI 審題 → 不合格重出，約需 20–60 秒</span>}
+        <AiButton onClick={submit} loading={!!step} disabled={!total || total > 30 || !subjectId}>{step ? '出題中…' : `產生考卷（${total} 題・${timeLimit} 分鐘）`}</AiButton>
+        {step && <span className="small muted">不合格的題目會帶著審查意見重出，約需 20–60 秒</span>}
       </div>
-      <ErrorNote error={err} />
+      <GenProgress step={step} />
+      <KeyHint />
+      <ErrorNote error={err} onRetry={submit} />
     </div>
   );
 }
@@ -125,14 +127,14 @@ export default function ExamHome() {
     return m;
   }, [attempts]);
 
-  if (!subjects) return <div className="page"><span className="spinner" /></div>;
+  if (!subjects) return <PageSkeleton />;
   return (
     <div className="page">
       <PageHead eyebrow="Mock exam" title="模擬考" desc="依講義與老師的出題風格出題，每一題都經過 AI 審題才會出現在考卷上。" />
-      {subjects.length ? <ExamForm subjects={subjects} /> : <Empty title="先建立科目並上傳講義" />}
+      {subjects.length ? <ExamForm subjects={subjects} /> : <Empty statue={2} title="先建立科目並上傳講義" action={<Link className="btn primary" to="/app/subjects">建立科目</Link>}>模擬考會依你的講義出題，所以要先有科目與講義。</Empty>}
 
       <div className="section-title"><h2>考卷</h2><span className="muted small">{exams?.length || 0} 份</span></div>
-      {exams && !exams.length && <Empty mark="✎" title="還沒有考卷">在上面設定範圍與題型，產生第一份模擬考。</Empty>}
+      {exams && !exams.length && <Empty statue={2} compact title="還沒有考卷">在上面設定範圍與題型，產生第一份模擬考。</Empty>}
       <div className="stack" style={{ gap: 10 }}>
         {exams?.map((e) => {
           const as = (byExam[e.id] || []).sort((a, b) => b.startedAt - a.startedAt);

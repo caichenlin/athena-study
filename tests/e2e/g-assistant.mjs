@@ -1,6 +1,6 @@
 import { launch, BASE, sleep, clickText, waitText, setKey, idb } from './helpers.mjs';
 import { loadEnv } from '../../scripts/env.mjs';
-const { browser, page, errors } = await launch();
+const { browser, page, errors } = await launch({ noDemo: true });
 const log = (...a) => console.log('✔', ...a);
 try {
   await page.goto(BASE + '#/app/assistant');
@@ -35,7 +35,7 @@ try {
   }
   await clickText(page, '交卷'); await waitText(page, '確定交卷？'); await clickText(page, '確定交卷', '.modal button');
   await page.waitForFunction(() => document.querySelector('.score-big'), { timeout: 60000 });
-  log('exam:', exam.questions.map((q) => chapters.find((c) => c.id === q.chapterId)?.title.slice(0, 4)).join(','), '| score', await page.$eval('.score-big', (n) => n.innerText.replace(/\s+/g, '')), '| weak chapter =', chapters.at(-1).title);
+  log('exam:', exam.questions.map((q) => chapters.find((c) => c.id === q.chapterId)?.title.slice(0, 4)).join(','), '| score', await page.$eval('.score-big', (n) => n.getAttribute('aria-label')), '| weak chapter =', chapters.at(-1).title);
 
   // 助理：規格中的例子
   await page.goto(BASE + '#/app/assistant'); await waitText(page, '今天想讀什麼');

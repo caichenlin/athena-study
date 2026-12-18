@@ -1,6 +1,6 @@
 import { launch, BASE, clickText, waitText } from './helpers.mjs';
 import { loadEnv } from '../../scripts/env.mjs';
-const { browser, page, errors } = await launch();
+const { browser, page, errors } = await launch({ noDemo: true });
 const log = (...a) => console.log('✔', ...a);
 try {
   await page.goto(BASE + '#/app/subjects/demo-stats?tab=style');

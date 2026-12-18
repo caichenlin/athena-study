@@ -25,7 +25,7 @@ try {
   const attempts = await idb(page, 'attempts');
   await page.goto(BASE + `#/app/attempt/${attempts[0].id}`);
   await page.waitForFunction(() => document.querySelector('.score-big'), { timeout: 15000 });
-  log('attempt result:', await page.$eval('.score-big', (n) => n.innerText.replace(/\s+/g, '')), '| AI-graded with trace:', (await page.$$('.qreview')).length, 'questions');
+  log('attempt result:', await page.$eval('.score-big', (n) => n.getAttribute('aria-label')), '| AI-graded with trace:', (await page.$$('.qreview')).length, 'questions');
 
   await page.goto(BASE + '#/app/wrongs'); await sleep(800);
   const wr = await page.$$('.wrong-card');

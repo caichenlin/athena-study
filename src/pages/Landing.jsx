@@ -1,31 +1,64 @@
 // 首頁：古典學院 × 電影感。GSAP + ScrollTrigger 驅動捲動敘事，Lenis 平滑捲動。
 // prefers-reduced-motion 時：不載入平滑捲動、不做任何位移動畫，內容直接完整顯示。
+// 低階裝置（核心數/記憶體少、省流量）：不開平滑捲動與視差，只保留一次性的淡入。
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { prefersReducedMotion, isLowEndDevice } from '../lib/motion.js';
 import '../styles/landing.css';
 
 gsap.registerPlugin(ScrollTrigger);
 const BASE = import.meta.env.BASE_URL;
+const A = (f) => `${BASE}assets/${f}`;
 
 /** 標題逐行淡入：每行包在遮罩裡 */
 function Lines({ as: Tag = 'h2', lines, className = '' }) {
   return <Tag className={`lines ${className}`}>{lines.map((l, i) => <span className="line" key={i}><span>{l}</span></span>)}</Tag>;
 }
 
-/** Hero 背景：循環影片（封面 hero-poster.jpg）；減少動態或影片無法播放時改用靜態 hero.png */
+/**
+ * Hero 背景：
+ * 1. 先顯示封面（WebP，依螢幕寬度選 1280 / 1920），它就是首屏最大的元素（LCP），index.html 已預先載入
+ * 2. 頁面載入完、瀏覽器閒下來後才開始下載影片（手機用 720p），可以播放時再用 0.8 秒淡入
+ * 減少動態、省流量、或影片失敗時，只顯示靜態圖。
+ */
 function HeroMedia() {
-  const [reduce] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const [failed, setFailed] = useState(false);
+  const [still] = useState(() => prefersReducedMotion() || Boolean(navigator.connection?.saveData));
+  const [videoSrc, setVideoSrc] = useState(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (still) return undefined;
+    let idle;
+    const start = () => { idle = (window.requestIdleCallback || setTimeout)(() => setVideoSrc(A(innerWidth < 900 ? 'hero-720.mp4' : 'hero.mp4')), { timeout: 1500 }); };
+    if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+    return () => { removeEventListener('load', start); (window.cancelIdleCallback || clearTimeout)(idle); };
+  }, [still]);
   return (
     <div className="hero-media" aria-hidden="true">
-      {reduce || failed
-        ? <img className="hero-bg" src={`${BASE}assets/hero.png`} alt="" />
-        : <video className="hero-bg" src={`${BASE}assets/hero.mp4`} poster={`${BASE}assets/hero-poster.jpg`} autoPlay muted loop playsInline preload="auto" onError={() => setFailed(true)} />}
+      <picture>
+        <source type="image/webp" srcSet={still ? `${A('hero-1280.webp')} 1280w, ${A('hero-1920.webp')} 1920w` : `${A('hero-poster-1280.webp')} 1280w, ${A('hero-poster-1920.webp')} 1920w`} sizes="100vw" />
+        <img className="hero-bg" src={A(still ? 'hero.png' : 'hero-poster.jpg')} alt="" width="1920" height="1080" fetchpriority="high" decoding="async" />
+      </picture>
+      {videoSrc && (
+        <video className={`hero-bg hero-video ${playing ? 'on' : ''}`} src={videoSrc} autoPlay muted loop playsInline preload="auto"
+          onPlaying={() => setPlaying(true)} onError={() => setVideoSrc(null)} />
+      )}
       <div className="hero-shade" />
     </div>
+  );
+}
+
+/** 雕像：WebP（560 / 原寸，依螢幕密度挑），PNG 當後備；寫明寬高避免版面跳動 */
+const STATUE_SIZE = { 1: [741, 1010], 2: [815, 991], 3: [743, 965], 4: [793, 1004] };
+function StatueImg({ n, eager }) {
+  const [w, h] = STATUE_SIZE[n];
+  return (
+    <picture>
+      <source type="image/webp" srcSet={`${A(`statue-${n}-560.webp`)} 560w, ${A(`statue-${n}-full.webp`)} ${w}w`} sizes="(max-width: 860px) 320px, 480px" />
+      <img src={A(`statue-${n}.png`)} alt="" width={w} height={h} draggable="false" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    </picture>
   );
 }
 
@@ -115,7 +148,8 @@ export default function Landing() {
   const root = useRef(null);
 
   useEffect(() => {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = prefersReducedMotion();
+    const lite = isLowEndDevice();
     document.documentElement.classList.add('landing-html');
     // 捲動後標題列加上半透明底，內容捲到下面時不會和標誌疊在一起
     const onScroll = () => root.current?.classList.toggle('scrolled', scrollY > 24);
@@ -124,23 +158,32 @@ export default function Landing() {
       root.current.classList.add('static');
       return () => { removeEventListener('scroll', onScroll); document.documentElement.classList.remove('landing-html'); };
     }
+    if (lite) root.current.classList.add('lite');
 
-    const lenis = new Lenis({ duration: 1.1, smoothWheel: true });
-    lenis.on('scroll', ScrollTrigger.update);
-    const tick = (t) => lenis.raf(t * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    // 平滑捲動：duration 0.9＋指數減速，滾輪停下時收得乾脆，不會有「黏」的拖尾；觸控裝置用原生捲動
+    let lenis = null;
+    let tick = null;
+    if (!lite) {
+      lenis = new Lenis({ duration: 0.9, easing: (t) => Math.min(1, 1.001 - 2 ** (-10 * t)), smoothWheel: true, wheelMultiplier: 1, touchMultiplier: 1.2 });
+      lenis.on('scroll', ScrollTrigger.update);
+      tick = (t) => lenis.raf(t * 1000);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+    }
+    // scrub 用一點點延遲（0.6 秒追上），比 true（完全同步）更柔順，又不會感覺落後
+    const SCRUB = 0.6;
 
     const ctx = gsap.context(() => {
-      // Hero：逐行浮現、捲動時文字上移淡出、背景放大
+      // Hero：逐行浮現、捲動時文字上移淡出、背景放大（全部只動 transform / opacity）
       gsap.from('.hero .line > span', { yPercent: 110, duration: 1.2, ease: 'power4.out', stagger: 0.12, delay: 0.15 });
       gsap.from('.hero-sub, .hero-cta, .scroll-cue', { opacity: 0, y: 16, duration: 1, ease: 'power2.out', stagger: 0.1, delay: 0.7 });
-      gsap.to('.hero-copy', { yPercent: -30, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-      gsap.to('.hero-media', { scale: 1.12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+      if (!lite) {
+        gsap.to('.hero-copy', { yPercent: -30, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: SCRUB } });
+        gsap.to('.hero-media', { scale: 1.12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: SCRUB } });
+      }
 
-      // 色塊轉場：固定背景層隨「目前在畫面 55% 高度的那一段」換色。
-      // 每次捲動都重新判斷，而不是靠各段 enter/leave 事件，快速跳轉（點連結、拖捲軸）也不會停在錯的顏色。
-      const COLORS = { marble: '#f6f3ec', cobalt: '#1f3bd6', ink: '#101018', night: '#0d1b66' };
+      // 色塊轉場：固定背景層裡疊了四種顏色，切換時只改各層的 opacity（CSS transition），不重畫背景色。
+      // 每次捲動都重新判斷「目前在畫面 55% 高度的那一段」，快速跳轉（點連結、拖捲軸）也不會停在錯的顏色。
       const blocks = gsap.utils.toArray('.hero, .chapter, .finale');
       let current = null;
       const syncBg = () => {
@@ -150,7 +193,6 @@ export default function Landing() {
         if (tone === current) return;
         current = tone;
         root.current.dataset.tone = tone;
-        gsap.to('.bg-layer', { backgroundColor: COLORS[tone], duration: 0.7, ease: 'power2.inOut', overwrite: true });
       };
       ScrollTrigger.create({ start: 0, end: 'max', onUpdate: syncBg, onRefresh: syncBg });
       syncBg();
@@ -158,15 +200,19 @@ export default function Landing() {
         // 逐行淡入
         gsap.from(sec.querySelectorAll('.line > span'), { yPercent: 110, duration: 1, ease: 'power4.out', stagger: 0.1, scrollTrigger: { trigger: sec, start: 'top 70%' } });
         gsap.from(sec.querySelectorAll('.ch-body, .ch-no, .ch-eyebrow'), { opacity: 0, y: 24, duration: 1, ease: 'power2.out', stagger: 0.08, scrollTrigger: { trigger: sec, start: 'top 68%' } });
-        // 視差：雕像慢、介面卡片快
         const statue = sec.querySelector('.statue');
         if (statue) {
-          gsap.fromTo(statue, { yPercent: 10 }, { yPercent: -10, ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true } });
-          // 換場：雕像從暗處浮現
-          gsap.from(statue.querySelector('img'), { opacity: 0, scale: 0.94, filter: 'brightness(.6)', duration: 1.4, ease: 'power2.out', scrollTrigger: { trigger: sec, start: 'top 75%' } });
+          // 換場：雕像淡入＋微微放大（原本還有 brightness 濾鏡，會每格重繪，拿掉）
+          gsap.from(statue.querySelector('img'), { opacity: 0, scale: 0.94, duration: 1.4, ease: 'power2.out', scrollTrigger: { trigger: sec, start: 'top 75%' } });
+          if (!lite) gsap.fromTo(statue, { yPercent: 10 }, { yPercent: -10, ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: SCRUB } });
         }
-        gsap.fromTo(sec.querySelector('.mock'), { yPercent: 18, opacity: 0 }, { yPercent: -6, opacity: 1, ease: 'none', scrollTrigger: { trigger: sec, start: 'top 85%', end: 'center 45%', scrub: true } });
-        gsap.fromTo(sec.querySelector('.ch-numeral'), { yPercent: 30 }, { yPercent: -30, ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true } });
+        if (lite) {
+          gsap.from(sec.querySelector('.mock'), { opacity: 0, y: 30, duration: 0.9, ease: 'power2.out', scrollTrigger: { trigger: sec, start: 'top 70%' } });
+        } else {
+          // 視差：雕像慢、介面卡片快
+          gsap.fromTo(sec.querySelector('.mock'), { yPercent: 18, opacity: 0 }, { yPercent: -6, opacity: 1, ease: 'none', scrollTrigger: { trigger: sec, start: 'top 85%', end: 'center 45%', scrub: SCRUB } });
+          gsap.fromTo(sec.querySelector('.ch-numeral'), { yPercent: 30 }, { yPercent: -30, ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: SCRUB } });
+        }
         // 卡片內的小動畫在進場時播一次
         ScrollTrigger.create({ trigger: sec, start: 'top 55%', once: true, onEnter: () => sec.classList.add('play') });
       });
@@ -177,7 +223,9 @@ export default function Landing() {
     }, root);
 
     return () => {
-      ctx.revert(); gsap.ticker.remove(tick); lenis.destroy();
+      ctx.revert();
+      if (tick) gsap.ticker.remove(tick);
+      lenis?.destroy();
       removeEventListener('scroll', onScroll);
       document.documentElement.classList.remove('landing-html');
     };
@@ -185,7 +233,7 @@ export default function Landing() {
 
   return (
     <div className="landing" ref={root} data-tone="night">
-      <div className="bg-layer" aria-hidden="true" />
+      <div className="bg-layer" aria-hidden="true">{['night', 'marble', 'cobalt', 'ink'].map((t) => <i key={t} data-t={t} />)}</div>
       <header className="l-head">
         <Link to="/" className="l-logo"><span className="brand-mark">A</span> Athena</Link>
         <nav className="l-nav">
@@ -210,7 +258,8 @@ export default function Landing() {
 
       {CHAPTERS.map((c, i) => (
         <section key={c.key} className={`chapter ch-${c.key} tone-${c.bg} ${i % 2 ? 'flip' : ''}`} data-bg={c.bg}>
-          <div className="ch-numeral" aria-hidden="true">{c.no}</div>
+          {/* 背景大羅馬數字是裝飾：用 CSS ::before 畫，不算頁面文字（無障礙檢查也不會把它當低對比內文） */}
+          <div className="ch-numeral" data-n={c.no} aria-hidden="true" />
           <div className="ch-text">
             <div className="ch-no">{c.no} / V</div>
             <div className="ch-eyebrow">{c.eyebrow}</div>
@@ -222,7 +271,7 @@ export default function Landing() {
               // 三層分工：.statue 做視差、.statue-flip 做左右翻轉、img 做進場淡入，互不覆蓋 transform
               <div className={`statue statue-${c.statue}`}>
                 <div className={`statue-flip ${c.mirror ? 'mirror' : ''}`}>
-                  <img src={`${BASE}assets/statue-${c.statue}.png`} alt="" draggable="false" loading={i === 0 ? 'eager' : 'lazy'} />
+                  <StatueImg n={c.statue} eager={i === 0} />
                 </div>
               </div>
             )}

@@ -1,6 +1,7 @@
 // 功能 C：快速學習 —— 依主題把講義分章，每章產生重點卡片、關鍵名詞、容易考提示
 import { db, uid } from '../db.js';
 import { chatJSON } from '../llm/provider.js';
+import { setLive } from '../live.js';
 import { getAllLecturePassages, getPassages, formatPassages, resolveCitationsDeep, CITE_RULE } from '../rag/retrieve.js';
 
 const SYSTEM = '你是台灣大學的資深助教，擅長把老師的講義整理成學生好讀、好複習的重點。一律使用繁體中文（台灣用語）。只根據提供的講義內容，不要加入講義沒有的知識。公式一律用純文字與 Unicode 符號（例如 n₂、x²、σ/√n、≤），不要使用 LaTeX 或 $ 符號。';
@@ -49,11 +50,11 @@ function validateChapter(d) {
 }
 
 /** 第二步：一章的重點卡片、名詞、容易考 */
-export async function summarizeChapter(subjectId, chapter, { config, signal } = {}) {
+export async function summarizeChapter(subjectId, chapter, { config, signal, onPartial } = {}) {
   const passages = await getPassages(subjectId, chapter.chunkIds);
   const { text, map } = formatPassages(passages, { maxChars: 16000 });
   const { data } = await chatJSON({
-    config, signal,
+    config, signal, onPartial,
     messages: [
       { role: 'system', content: SYSTEM },
       { role: 'user', content: `章節：「${chapter.title}」
@@ -109,11 +110,15 @@ export async function buildStudyGuide(subjectId, { config, onStep } = {}) {
 
 export async function generateChapter(subjectId, row, { config, signal } = {}) {
   await db.chapters.update(row.id, { status: 'generating', error: null });
+  const liveKey = `chapter:${row.id}`;
   try {
-    const content = await summarizeChapter(subjectId, row, { config, signal });
+    // 串流：重點卡片邊生成邊顯示（只放在記憶體，完成後才寫入資料庫）
+    const content = await summarizeChapter(subjectId, row, { config, signal, onPartial: (d) => setLive(liveKey, d) });
     await db.chapters.update(row.id, { ...content, status: 'ready', generatedAt: Date.now() });
   } catch (e) {
     await db.chapters.update(row.id, { status: 'error', error: e.message });
+  } finally {
+    setLive(liveKey, null);
   }
 }
 

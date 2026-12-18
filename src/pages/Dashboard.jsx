@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db.js';
 import { subjectAnalytics, planNextRound, examFromPlan, normalizeTypes } from '../lib/features/plan.js';
 import { QTYPES, DIFFICULTIES } from '../lib/qtypes.js';
-import { PageHead, Empty, AiButton, ErrorNote } from '../components/ui.jsx';
+import { PageHead, Empty, AiButton, ErrorNote, KeyHint, GenProgress, PageSkeleton, Skeleton } from '../components/ui.jsx';
 import { ChapterChart, TrendChart, TypeChart } from '../components/Charts.jsx';
 
 function StatTile({ label, value, sub }) {
@@ -26,7 +26,7 @@ function PlanCard({ subjectId, analytics }) {
   const [counts, setCounts] = useState(null);
   useEffect(() => { setCounts(plan ? Object.fromEntries(plan.chapters.map((c) => [c.chapterId, c.questions])) : null); }, [plan?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const make = async () => { setBusy('plan'); setErr(null); try { await planNextRound(subjectId); } catch (e) { setErr(e.message); } finally { setBusy(null); } };
+  const make = async () => { setBusy('plan'); setErr(null); try { await planNextRound(subjectId); } catch (e) { setErr({ error: e, retry: make }); } finally { setBusy(null); } };
   const confirm = async () => {
     setBusy('exam'); setErr(null);
     try {
@@ -34,9 +34,9 @@ function PlanCard({ subjectId, analytics }) {
       const chapters = plan.chapters.map((c) => ({ ...c, questions: counts[c.chapterId] ?? c.questions }));
       const total = chapters.reduce((s, c) => s + c.questions, 0);
       await db.plans.update(plan.id, { chapters, total, types: normalizeTypes(plan.types, total) });
-      const exam = await examFromPlan(plan.id, { onStep: setStep });
+      const exam = await examFromPlan(plan.id, { onStep: (text, info) => setStep(text ? { text, ...info } : null) });
       nav(`/app/exam/${exam.id}`);
-    } catch (e) { setErr(e.message); setBusy(null); setStep(null); }
+    } catch (e) { setErr({ error: e, retry: confirm }); setBusy(null); setStep(null); }
   };
 
   const stale = plan && analytics.trend.at(-1)?.date > (plan.basedOn?.lastAttemptAt || 0);
@@ -86,12 +86,14 @@ function PlanCard({ subjectId, analytics }) {
           {plan.rationale && <details className="disclosure" style={{ marginTop: 12 }}><summary>AI 的整體理由</summary><div className="body small">{plan.rationale}</div></details>}
           <div className="row" style={{ marginTop: 16 }}>
             {plan.status === 'draft'
-              ? <AiButton onClick={confirm} loading={busy === 'exam'} disabled={!!busy || !Object.values(counts).some((n) => n > 0)}>{step || `確認並產生考卷（${Object.values(counts).reduce((a, b) => a + b, 0)} 題）`}</AiButton>
+              ? <AiButton onClick={confirm} loading={busy === 'exam'} disabled={!!busy || !Object.values(counts).some((n) => n > 0)}>{step ? '出題中…' : `確認並產生考卷（${Object.values(counts).reduce((a, b) => a + b, 0)} 題）`}</AiButton>
               : <Link className="btn primary" to={`/app/exam/${plan.examId}`}>已依此計畫出題 → 查看考卷</Link>}
           </div>
+          <GenProgress step={step} />
         </>
       )}
-      <ErrorNote error={err} />
+      <KeyHint />
+      <ErrorNote error={err?.error} onRetry={err?.retry} />
     </section>
   );
 }
@@ -107,15 +109,15 @@ export default function Dashboard() {
   const recent = useMemo(() => (attempts || []).sort((a, b) => b.submittedAt - a.submittedAt).slice(0, 5), [attempts]);
   const avg = recent.length ? Math.round(recent.reduce((s, a) => s + a.score, 0) / recent.length) : null;
 
-  if (!subjects) return <div className="page"><span className="spinner" /></div>;
+  if (!subjects) return <PageSkeleton variant="grid" />;
   return (
     <div className="page">
-      <PageHead eyebrow="Dashboard" title="學習儀表板" desc="各章答對率、成績趨勢與題型表現，並讓 AI 依弱點規劃下一輪。" />
-      <div className="grid cols-4" style={{ marginBottom: 24 }}>
+      <PageHead eyebrow="Dashboard" title="學習儀表板" desc="各章答對率、成績趨勢與題型表現，並讓 AI 依弱點規劃下一輪。" art={1} />
+      <div className="stat-grid">
         <StatTile label="最近 5 次平均" value={avg == null ? '—' : avg} sub={avg == null ? '還沒有考試紀錄' : '分（滿分 100）'} />
         <StatTile label="完成的模擬考" value={attempts?.length ?? '—'} sub="次" />
-        <StatTile label="待複習錯題" value={openWrongs ?? '—'} sub={<Link to="/app/wrongs">打開錯題本</Link>} />
-        <StatTile label="科目" value={subjects.length} sub={<Link to="/app/subjects">管理科目</Link>} />
+        <StatTile label="待複習錯題" value={openWrongs ?? '—'} sub={<Link to="/app/wrongs">打開錯題本 →</Link>} />
+        <StatTile label="科目" value={subjects.length} sub={<Link to="/app/subjects">管理科目 →</Link>} />
       </div>
 
       <div className="filters">
@@ -124,19 +126,21 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {analytics === undefined ? <span className="spinner" /> : !analytics?.attempts ? (
-        <div className="card"><Empty mark="∿" title="這個科目還沒有考試紀錄">完成一次模擬考後，這裡會出現各章答對率、成績趨勢與題型分析。<div style={{ marginTop: 12 }}><Link className="btn primary" to={`/app/exam?subject=${subjectId}`}>去考一份模擬考</Link></div></Empty></div>
+      {analytics === undefined ? (
+        <div className="dash-grid">{[0, 1, 2].map((k) => <div key={k} className={`card ${k === 0 ? 'dash-wide' : ''}`}><Skeleton w="30%" h={18} /><Skeleton h={160} r={10} style={{ marginTop: 16 }} /></div>)}</div>
+      ) : !analytics?.attempts ? (
+        <div className="card"><Empty statue={2} title="這個科目還沒有考試紀錄" action={<Link className="btn primary" to={`/app/exam?subject=${subjectId}`}>去考一份模擬考</Link>}>完成一次模擬考後，這裡會出現各章答對率、成績趨勢與題型分析。</Empty></div>
       ) : (
         <>
-          <div className="row small muted" style={{ marginBottom: 12, gap: 14 }}>
-            <span>已批改 {analytics.attempts} 次</span>
-            <span>整體得分率 <b style={{ color: 'var(--ink)' }}>{analytics.overallAccuracy}%</b></span>
-            {analytics.weakest.length > 0 && <span>最弱：<b style={{ color: 'var(--ink)' }}>{analytics.weakest[0]}</b></span>}
+          <div className="dash-summary">
+            <span>已批改 <b>{analytics.attempts}</b> 次</span>
+            <span>整體得分率 <b>{analytics.overallAccuracy}%</b></span>
+            {analytics.weakest.length > 0 && <span>最弱：<b>{analytics.weakest[0]}</b></span>}
           </div>
           <div className="dash-grid">
-            <section className="card"><h3>各章節得分率</h3><ChapterChart chapters={analytics.chapters} /></section>
-            <section className="card"><h3>歷次成績</h3>{analytics.trend.length > 1 ? <TrendChart trend={analytics.trend} /> : <div className="trend-single"><div className="stat-tile-v">{Math.round(analytics.trend[0].score)}</div><div className="small muted">目前只有 1 次成績，再考一次就能看到趨勢</div></div>}</section>
-            <section className="card"><h3>題型表現</h3><TypeChart types={analytics.types} /></section>
+            <section className="card dash-wide"><h2 className="card-title">歷次成績</h2>{analytics.trend.length > 1 ? <TrendChart trend={analytics.trend} /> : <div className="trend-single"><div className="stat-tile-v">{Math.round(analytics.trend[0].score)}</div><div className="small muted">目前只有 1 次成績，再考一次就能看到趨勢</div></div>}</section>
+            <section className="card"><h2 className="card-title">各章節得分率</h2><ChapterChart chapters={analytics.chapters} /></section>
+            <section className="card"><h2 className="card-title">題型表現</h2><TypeChart types={analytics.types} /></section>
             <PlanCard subjectId={subjectId} analytics={analytics} />
           </div>
         </>

@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db.js';
 import { analyzeStyle, DEFAULT_STYLE } from '../lib/features/style.js';
 import { QTYPES, DIFFICULTIES } from '../lib/qtypes.js';
-import { AiButton, ErrorNote } from './ui.jsx';
+import { AiButton, ErrorNote, Skeleton } from './ui.jsx';
 
 const TYPE_COLORS = { choice: '#1F3BD6', tf: '#6B85F0', fill: '#B8913A', calc: '#0D1B66', essay: '#8C7A55' };
 
@@ -36,7 +36,11 @@ export default function StyleTab({ subject }) {
     setBusy(true); setErr(null);
     try { await analyzeStyle(subject.id); } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
-  if (saved === undefined && examCount === undefined) return <span className="spinner" />;
+  if (saved === undefined && examCount === undefined) return (
+    <div className="card" aria-busy="true" aria-label="載入中" style={{ display: 'grid', gap: 12 }}>
+      <Skeleton w={140} h={20} /><Skeleton h={14} /><Skeleton w="60%" h={14} /><Skeleton h={180} r={10} />
+    </div>
+  );
   const style = saved || DEFAULT_STYLE;
   const isDefault = !saved;
   const stale = saved && examCount != null && saved.materialIds?.length !== examCount;

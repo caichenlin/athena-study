@@ -15,10 +15,15 @@ try {
   const key = loadEnv().GEMINI_API_KEY;
   await page.evaluate((k) => localStorage.setItem('athena.settings.v1', JSON.stringify({ provider: 'gemini', keys: { gemini: k } })), key);
   await page.reload();
-  await waitText(page, '開始整理重點');
+  // 示範科目已經整理好重點：按「重新整理全部」走同一條建立流程；全新科目才會是「開始整理重點」
+  await page.waitForFunction(() => /開始整理重點|重新整理全部/.test(document.body.innerText), { timeout: 15000 });
   const t0 = Date.now();
-  await clickText(page, '開始整理重點');
-  await page.waitForFunction(() => /章節（(\d+)\/\1 完成）/.test(document.body.innerText) || document.querySelector('.notice.bad'), { timeout: 240000 });
+  const startLabel = await page.evaluate(() => (document.body.innerText.includes('開始整理重點') ? '開始整理重點' : '重新整理全部'));
+  await clickText(page, startLabel);
+  // 串流：完整結果出來前，就應該看到正在撰寫的卡片
+  const firstCard = await page.waitForFunction(() => /AI 正在撰寫重點（[1-9]/.test(document.body.innerText), { timeout: 120000 }).then(() => ((Date.now() - t0) / 1000).toFixed(1) + 's').catch(() => 'not seen');
+  log('streaming: first partial card visible after', firstCard);
+  await page.waitForFunction(() => !/整理中…/.test(document.body.innerText) && (/章節（(\d+)\/\1 完成）/.test(document.body.innerText) || document.querySelector('.notice.bad, .error-note')), { timeout: 240000 });
   log('study guide built in', ((Date.now() - t0) / 1000).toFixed(1) + 's');
   const chapters = await page.$$eval('.chapter-item .t', (n) => n.map((x) => x.textContent));
   log('chapters:', chapters.join(' | '));

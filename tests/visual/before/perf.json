@@ -1,0 +1,338 @@
+{
+  "landing-desktop": {
+    "performance": 98,
+    "performanceRuns": [
+      98,
+      80,
+      98
+    ],
+    "accessibility": 93,
+    "bestPractices": 100,
+    "FCP": 0.86,
+    "LCP": 0.86,
+    "CLS": 0,
+    "TBT": 25,
+    "SI": 1.03,
+    "totalKB": 7748,
+    "requests": 38,
+    "byType": {
+      "Document": 1,
+      "Stylesheet": 214,
+      "Script": 244,
+      "Font": 1605,
+      "Image": 3742,
+      "Media": 1942
+    },
+    "top": [
+      {
+        "url": "assets/hero.mp4",
+        "type": "Media",
+        "kb": 1942
+      },
+      {
+        "url": "assets/statue-4.png",
+        "type": "Image",
+        "kb": 968
+      },
+      {
+        "url": "assets/statue-2.png",
+        "type": "Image",
+        "kb": 868
+      },
+      {
+        "url": "assets/statue-1.png",
+        "type": "Image",
+        "kb": 807
+      },
+      {
+        "url": "assets/statue-3.png",
+        "type": "Image",
+        "kb": 800
+      },
+      {
+        "url": "assets/hero-poster.jpg",
+        "type": "Image",
+        "kb": 299
+      },
+      {
+        "url": "fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&fami",
+        "type": "Stylesheet",
+        "kb": 204
+      },
+      {
+        "url": "assets/index-WSccvQlK.js",
+        "type": "Script",
+        "kb": 145
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 97
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      }
+    ],
+    "a11yFails": {
+      "color-contrast": [
+        "<div class=\"ch-numeral\" aria-hidden=\"true\" style=\"transform: translate   Element has insufficient color contrast of 1.16 (foreground color: #1c296f, background color: #0d1b66, font ",
+        "<div class=\"ch-numeral\" aria-hidden=\"true\" style=\"transform: translate   Element has insufficient color contrast of 1.16 (foreground color: #1c296f, background color: #0d1b66, font ",
+        "<div class=\"ch-numeral\" aria-hidden=\"true\" style=\"transform: translate   Element has insufficient color contrast of 1.01 (foreground color: #0e1b62, background color: #0d1b66, font "
+      ]
+    }
+  },
+  "landing-mobile": {
+    "performance": 74,
+    "performanceRuns": [
+      84,
+      58,
+      74
+    ],
+    "accessibility": 100,
+    "bestPractices": 100,
+    "FCP": 3.51,
+    "LCP": 3.51,
+    "CLS": 0,
+    "TBT": 368,
+    "SI": 3.51,
+    "totalKB": 6781,
+    "requests": 37,
+    "byType": {
+      "Document": 1,
+      "Stylesheet": 214,
+      "Script": 244,
+      "Font": 1605,
+      "Image": 2774,
+      "Media": 1942
+    },
+    "top": [
+      {
+        "url": "assets/hero.mp4",
+        "type": "Media",
+        "kb": 1942
+      },
+      {
+        "url": "assets/statue-2.png",
+        "type": "Image",
+        "kb": 868
+      },
+      {
+        "url": "assets/statue-1.png",
+        "type": "Image",
+        "kb": 807
+      },
+      {
+        "url": "assets/statue-3.png",
+        "type": "Image",
+        "kb": 800
+      },
+      {
+        "url": "assets/hero-poster.jpg",
+        "type": "Image",
+        "kb": 299
+      },
+      {
+        "url": "fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&fami",
+        "type": "Stylesheet",
+        "kb": 204
+      },
+      {
+        "url": "assets/index-WSccvQlK.js",
+        "type": "Script",
+        "kb": 145
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 97
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      }
+    ],
+    "a11yFails": {}
+  },
+  "dashboard-desktop": {
+    "performance": 98,
+    "performanceRuns": [
+      98,
+      98,
+      98
+    ],
+    "accessibility": 95,
+    "bestPractices": 100,
+    "FCP": 0.85,
+    "LCP": 0.85,
+    "CLS": 0.004,
+    "TBT": 0,
+    "SI": 0.86,
+    "totalKB": 2151,
+    "requests": 30,
+    "byType": {
+      "Document": 1,
+      "Stylesheet": 212,
+      "Script": 258,
+      "Font": 1728
+    },
+    "top": [
+      {
+        "url": "fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&fami",
+        "type": "Stylesheet",
+        "kb": 205
+      },
+      {
+        "url": "assets/index-WSccvQlK.js",
+        "type": "Script",
+        "kb": 145
+      },
+      {
+        "url": "fonts.gstatic.com/l/font?kit=XLYGIZb5bJNDGYxLBibeHZ0BnHwmuanx8cUaGX9oMIhIG5bUM8CKn2RayuXcr",
+        "type": "Font",
+        "kb": 127
+      },
+      {
+        "url": "fonts.gstatic.com/l/font?kit=XLYGIZb5bJNDGYxLBibeHZ0BnHwmuanx8cUaGX9oMIhIG5bUM8CKn2RayuXcr",
+        "type": "Font",
+        "kb": 102
+      },
+      {
+        "url": "fonts.gstatic.com/l/font?kit=XLYGIZb5bJNDGYxLBibeHZ0BnHwmuanx8cUaGX9oMIhIG5bUM8CKn2RayuXcr",
+        "type": "Font",
+        "kb": 101
+      },
+      {
+        "url": "fonts.gstatic.com/l/font?kit=XLYGIZb5bJNDGYxLBibeHZ0BnHwmuanx8cUaGX9oMIhIG5bUM8CKn2RayuXcr",
+        "type": "Font",
+        "kb": 99
+      },
+      {
+        "url": "fonts.gstatic.com/l/font?kit=XLYGIZb5bJNDGYxLBibeHZ0BnHwmuanx8cUaGX9oMIhIG5bUM8CKn2RayuXcr",
+        "type": "Font",
+        "kb": 99
+      },
+      {
+        "url": "fonts.gstatic.com/l/font?kit=XLYGIZb5bJNDGYxLBibeHZ0BnHwmuanx8cUaGX9oMIhIG5bUM8CKn2RayuXcr",
+        "type": "Font",
+        "kb": 97
+      },
+      {
+        "url": "fonts.gstatic.com/l/font?kit=-nFdOG829Oofr2wohFbTp9ifNAn722rq0MXz76CyniFsRr4rG9LeqDwzpn7VY",
+        "type": "Font",
+        "kb": 87
+      },
+      {
+        "url": "fonts.gstatic.com/l/font?kit=XLYGIZb5bJNDGYxLBibeHZ0BnHwmuanx8cUaGX9oMIhIG5bUM8CKn2RayuXcr",
+        "type": "Font",
+        "kb": 86
+      }
+    ],
+    "a11yFails": {
+      "color-contrast": [
+        "<div class=\"eyebrow\">   Element has insufficient color contrast of 2.65 (foreground color: #b8913a, background color: #f6f3ec, font ",
+        "<div class=\"eyebrow\">   Element has insufficient color contrast of 2.88 (foreground color: #b8913a, background color: #fffdf8, font ",
+        "<span class=\"badge warn\">   Element has insufficient color contrast of 4.17 (foreground color: #9a6a00, background color: #fbf0d4, font ",
+        "<span class=\"badge warn\">   Element has insufficient color contrast of 4.17 (foreground color: #9a6a00, background color: #fbf0d4, font ",
+        "<span class=\"badge warn\">   Element has insufficient color contrast of 4.17 (foreground color: #9a6a00, background color: #fbf0d4, font "
+      ],
+      "heading-order": [
+        "<h3>   Heading order invalid"
+      ]
+    }
+  },
+  "dashboard-mobile": {
+    "performance": 67,
+    "performanceRuns": [
+      65,
+      91,
+      67
+    ],
+    "accessibility": 95,
+    "bestPractices": 100,
+    "FCP": 2.7,
+    "LCP": 7.08,
+    "CLS": 0,
+    "TBT": 233,
+    "SI": 2.7,
+    "totalKB": 2150,
+    "requests": 30,
+    "byType": {
+      "Document": 1,
+      "Stylesheet": 211,
+      "Script": 258,
+      "Font": 1679
+    },
+    "top": [
+      {
+        "url": "fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&fami",
+        "type": "Stylesheet",
+        "kb": 204
+      },
+      {
+        "url": "assets/index-WSccvQlK.js",
+        "type": "Script",
+        "kb": 145
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 114
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 97
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 83
+      },
+      {
+        "url": "fonts.gstatic.com/s/notosanstc/v40/-nF7OG829Oofr2wohFbTp9iFOisNA_cTyNromxqQuEMQ2wHYwbnmy1R",
+        "type": "Font",
+        "kb": 83
+      }
+    ],
+    "a11yFails": {
+      "color-contrast": [
+        "<div class=\"eyebrow\">   Element has insufficient color contrast of 2.65 (foreground color: #b8913a, background color: #f6f3ec, font ",
+        "<div class=\"eyebrow\">   Element has insufficient color contrast of 2.88 (foreground color: #b8913a, background color: #fffdf8, font ",
+        "<span class=\"badge warn\">   Element has insufficient color contrast of 4.17 (foreground color: #9a6a00, background color: #fbf0d4, font ",
+        "<span class=\"badge warn\">   Element has insufficient color contrast of 4.17 (foreground color: #9a6a00, background color: #fbf0d4, font ",
+        "<span class=\"badge warn\">   Element has insufficient color contrast of 4.17 (foreground color: #9a6a00, background color: #fbf0d4, font "
+      ],
+      "heading-order": [
+        "<h3>   Heading order invalid"
+      ]
+    }
+  }
+}

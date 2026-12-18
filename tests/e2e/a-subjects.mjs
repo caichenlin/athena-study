@@ -21,6 +21,7 @@ try {
 
   // ---- A：新增科目 ----
   await page.goto(BASE + '#/app/subjects');
+  await waitText(page, '新增科目'); // 頁面改成路由層級分割，chunk 載入後才出現
   await clickText(page, '新增科目');
   await page.type('#sname', '測試統計');
   await page.type('#sdesc', '大二必修');
@@ -82,11 +83,12 @@ try {
   await page.screenshot({ path: 'tests/e2e/shot-subjects.png' });
 
   // ---- 刪除科目（cascade）----
-  await page.click('.subject-card');
+  // 示範模式會先建立兩個示範科目，所以要點「這個測試建立的」那張卡片，而不是第一張
+  await clickText(page, '統計學（改名）', '.subject-card');
   await waitText(page, '講義與考古題');
   await clickText(page, '刪除', '.page-head button');
   await clickText(page, '永久刪除', '.modal button');
-  await waitText(page, '還沒有科目');
+  await page.waitForFunction(() => location.hash.endsWith('/app/subjects') && document.querySelector('.subject-card') && !document.body.innerText.includes('統計學（改名）'), { timeout: 15000 });
   const left = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('athena'); r.onsuccess = () => { const tx = r.result.transaction(['materials', 'chunks'], 'readonly'); const a = tx.objectStore('materials').count(); const b = tx.objectStore('chunks').count(); tx.oncomplete = () => res({ materials: a.result, chunks: b.result }); }; }));
   log('after cascade delete, remaining rows:', JSON.stringify(left));
 

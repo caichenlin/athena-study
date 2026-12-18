@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid } from '../lib/db.js';
-import { PageHead, Empty } from '../components/ui.jsx';
+import { PageHead, Empty, Skeleton } from '../components/ui.jsx';
 import SubjectForm from '../components/SubjectForm.jsx';
 import { IconPlus } from '../components/Icons.jsx';
 
@@ -30,32 +30,40 @@ export default function Subjects() {
     <div className="page">
       <PageHead eyebrow="Subjects" title="科目" desc="每個科目放自己的講義與考古題，Athena 會依內容整理重點、出題。"
         actions={<button className="btn primary" onClick={() => setOpen(true)}><IconPlus />新增科目</button>} />
+      {!subjects && <div className="grid cols-3">{[0, 1].map((k) => <div key={k} className="card" style={{ minHeight: 190 }}><Skeleton w={46} h={46} r={12} /><Skeleton w="50%" h={20} style={{ marginTop: 14 }} /><Skeleton w="80%" h={12} style={{ marginTop: 10 }} /></div>)}</div>}
       {subjects && subjects.length === 0 && (
-        <Empty mark="Σ" title="還沒有科目">新增一個科目，然後上傳老師的 PDF 或 PPTX 講義。</Empty>
+        <Empty statue={1} title="還沒有科目" action={<button className="btn primary" onClick={() => setOpen(true)}><IconPlus />新增第一個科目</button>}>新增一個科目，然後上傳老師的 PDF 或 PPTX 講義，Athena 會幫你整理重點、出模擬考。</Empty>
       )}
-      <div className="grid cols-3">
-        {subjects?.map((s) => {
-          const c = counts?.[s.id] || { files: 0, pages: 0, chapters: 0 };
-          return (
-            <Link key={s.id} to={`/app/subjects/${s.id}`} className="card hover subject-card">
-              <span className="swatch" style={{ background: s.color }} />
-              <div className="row" style={{ flexWrap: 'nowrap' }}>
-                <div className="subject-emblem" style={{ background: s.color }}>{s.emblem}</div>
-                <div style={{ minWidth: 0 }}>
-                  <h3 style={{ margin: 0 }}>{s.name}</h3>
-                  {s.desc && <div className="small muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.desc}</div>}
+      {subjects?.length > 0 && (
+        <div className="grid cols-3">
+          {subjects.map((s) => {
+            const c = counts?.[s.id] || { files: 0, pages: 0, chapters: 0 };
+            return (
+              <Link key={s.id} to={`/app/subjects/${s.id}`} className="card hover subject-card">
+                <span className="swatch" style={{ background: s.color }} aria-hidden="true" />
+                <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+                  <div className="subject-emblem" style={{ background: s.color }} aria-hidden="true">{s.emblem}</div>
+                  <div style={{ minWidth: 0 }}>
+                    <h3 style={{ margin: 0 }}>{s.name}</h3>
+                    {s.demo && <span className="badge gold" style={{ marginTop: 4 }}>示範科目</span>}
+                  </div>
                 </div>
-              </div>
-              <div className="meta">
-                {s.demo && <span className="badge gold">示範</span>}
-                <span className="badge">{c.files} 份檔案</span>
-                <span className="badge">{c.pages} 頁</span>
-                {c.chapters > 0 && <span className="badge blue">{c.chapters} 章</span>}
-              </div>
-            </Link>
-          );
-        })}
-      </div>
+                {s.desc && <p className="subject-desc">{s.desc.replace(/^示範科目・/, '')}</p>}
+                <dl className="subject-stats">
+                  <div><dt>檔案</dt><dd>{c.files}</dd></div>
+                  <div><dt>頁數</dt><dd>{c.pages}</dd></div>
+                  <div><dt>章節</dt><dd>{c.chapters || '—'}</dd></div>
+                </dl>
+              </Link>
+            );
+          })}
+          <button type="button" className="card add-card" onClick={() => setOpen(true)}>
+            <span className="add-card-plus" aria-hidden="true"><IconPlus /></span>
+            <span>新增科目</span>
+            <span className="small muted">上傳講義後就能開始</span>
+          </button>
+        </div>
+      )}
       {open && <SubjectForm open onClose={() => setOpen(false)} onSubmit={create} />}
     </div>
   );

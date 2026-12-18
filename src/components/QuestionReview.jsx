@@ -15,7 +15,7 @@ export function ToolTrace({ trace }) {
   if (!trace?.length) return null;
   return (
     <details className="disclosure" style={{ marginTop: 8 }}>
-      <summary>🛠 AI 批改過程（呼叫了 {trace.length} 次工具）</summary>
+      <summary>AI 批改過程（呼叫了 {trace.length} 次工具）</summary>
       <div className="body">
         <ol className="trace">
           {trace.map((t, i) => (
@@ -65,10 +65,12 @@ export default function QuestionReview({ q, answer, r, index, children }) {
         </div>
       )}
       {r?.rubricScores && (
-        <table className="rubric">
-          <thead><tr><th>評分項目</th><th style={{ width: 70 }}>得分</th><th>評語</th></tr></thead>
-          <tbody>{r.rubricScores.map((x, i) => <tr key={i}><td>{x.point}</td><td className="mono">{x.score}/{x.max}</td><td className="small">{x.comment}</td></tr>)}</tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="rubric">
+            <thead><tr><th>評分項目</th><th style={{ width: 70 }}>得分</th><th>評語</th></tr></thead>
+            <tbody>{r.rubricScores.map((x, i) => <tr key={i}><td>{x.point}</td><td className="mono">{x.score}/{x.max}</td><td className="small">{x.comment}</td></tr>)}</tbody>
+          </table>
+        </div>
       )}
       {r?.feedback && <div className="notice" style={{ marginTop: 10 }}><b>AI 回饋：</b>{r.feedback}</div>}
       <ToolTrace trace={r?.trace} />

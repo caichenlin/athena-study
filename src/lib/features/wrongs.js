@@ -7,7 +7,7 @@ import { QTYPES } from '../qtypes.js';
 
 const strip = (t) => String(t || '').replace(/\[\[c:[^\]]+\]\]/g, '');
 
-export async function explainWrong(wrongId, { config, signal } = {}) {
+export async function explainWrong(wrongId, { config, signal, onPartial } = {}) {
   const w = await db.wrongs.get(wrongId);
   const q = w.question;
   // 題目當初引用的頁 + 用題幹檢索到的頁
@@ -17,7 +17,7 @@ export async function explainWrong(wrongId, { config, signal } = {}) {
   const passages = [...cited, ...hits].filter((p) => !seen.has(p.id) && seen.add(p.id)).slice(0, 6);
   const { text, map } = formatPassages(passages, { maxChars: 9000 });
   const { data } = await chatJSON({
-    config, signal,
+    config, signal, onPartial,
     messages: [
       { role: 'system', content: '你是耐心的大學助教，幫學生搞懂答錯的題目。使用繁體中文，語氣像學長姐在旁邊講解，具體、不說教。' },
       { role: 'user', content: `題目（${QTYPES[q.type].label}）：${strip(q.stem)}

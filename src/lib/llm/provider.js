@@ -3,6 +3,7 @@
 // Gemini 與 Groq 都提供 OpenAI 相容的 /chat/completions，所以用同一套傳輸程式，只換 baseURL / key / 模型。
 import { PROVIDERS, getSettings } from '../settings.js';
 import { delatexDeep } from '../text.js';
+import { parsePartialJSON } from './partial.js';
 
 export class LLMError extends Error {
   constructor(message, { status, code, provider, model, retryAfterMs } = {}) {
@@ -17,6 +18,21 @@ export class LLMError extends Error {
 }
 
 const RETRYABLE = new Set([408, 429, 500, 502, 503, 504]);
+
+// ---- 備援模型 ----
+// 主模型回 503（過載）或 429（額度）時，立刻改用同供應商的備援模型，不必先把重試用完。
+// 之後 5 分鐘內的新請求直接走備援（不要每次都先撞一次 503），時間到自動回到主模型。
+// 介面用 subscribeFallback / getFallback 顯示「已改用備援模型」。
+const FALLBACK_STICKY_MS = 5 * 60 * 1000;
+const SWITCH_NOW = new Set([429, 503]);
+let fallback = null; // { from, to, status, until }
+const fbListeners = new Set();
+function setFallback(v) { fallback = v; fbListeners.forEach((f) => f()); }
+// 純讀取（介面在 render 時呼叫，不能在這裡改狀態）；過期就當作沒有
+export function getFallback() {
+  return fallback && Date.now() <= fallback.until ? fallback : null;
+}
+export function subscribeFallback(fn) { fbListeners.add(fn); return () => fbListeners.delete(fn); }
 const sleep = (ms, signal) => new Promise((res, rej) => {
   const t = setTimeout(res, ms);
   signal?.addEventListener('abort', () => { clearTimeout(t); rej(new DOMException('Aborted', 'AbortError')); }, { once: true });
@@ -91,15 +107,103 @@ async function rawCall(cfg, body, { signal, timeoutMs }) {
 }
 
 /**
+ * 串流版本（stream: true，Server-Sent Events）。回傳和 rawCall 相同的形狀，所以上層邏輯不用改。
+ * onDelta(piece, fullText) 每收到一段文字就呼叫；重試時 fullText 會從頭開始，介面一律用 fullText 顯示。
+ * 逾時改成「閒置逾時」：只要還有資料進來就不會被切斷。
+ */
+async function rawStream(cfg, body, { signal, timeoutMs, onDelta }) {
+  const ctrl = new AbortController();
+  const onAbort = () => ctrl.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
+  let timer;
+  const arm = () => { clearTimeout(timer); timer = setTimeout(() => ctrl.abort(new DOMException('Timeout', 'TimeoutError')), timeoutMs); };
+  arm();
+  try {
+    const res = await fetch(`${cfg.baseURL}/chat/completions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...body, model: cfg.model, stream: true }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) {
+      let data = null;
+      try { data = await res.json(); } catch { /* non-JSON */ }
+      throw new LLMError(friendlyError(res.status, data, cfg.provider), { status: res.status, provider: cfg.provider, model: cfg.model, retryAfterMs: parseRetryDelay(res.headers, data) });
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    let content = '';
+    let usage = {};
+    let finish = null;
+    let stray = ''; // 不是 data: 開頭的內容：Gemini 忙碌時會在串流中途直接塞一段 [{"error":…}] 然後斷線
+    const toolCalls = [];
+    const handle = (line) => {
+      if (!line.startsWith('data:')) { if (line.trim() && !line.startsWith(':') && !/^(event|id|retry):/.test(line)) stray += line + '\n'; return; }
+      const payload = line.slice(5).trim();
+      if (!payload || payload === '[DONE]') return;
+      let j;
+      try { j = JSON.parse(payload); } catch { return; }
+      if (j.error) throw new LLMError(friendlyError(j.error.code || 500, j, cfg.provider), { status: Number(j.error.code) || 500, provider: cfg.provider, model: cfg.model });
+      if (j.usage) usage = j.usage;
+      if (j.choices?.[0]?.finish_reason) finish = j.choices[0].finish_reason;
+      const delta = j.choices?.[0]?.delta || {};
+      if (typeof delta.content === 'string' && delta.content) {
+        content += delta.content;
+        onDelta?.(delta.content, content);
+      }
+      for (const tc of delta.tool_calls || []) {
+        const idx = Number.isInteger(tc.index) ? tc.index : toolCalls.length;
+        const cur = (toolCalls[idx] ||= { id: tc.id, type: 'function', function: { name: '', arguments: '' } });
+        if (tc.id) cur.id = tc.id;
+        if (tc.function?.name) cur.function.name = tc.function.name;
+        if (tc.function?.arguments) cur.function.arguments += tc.function.arguments;
+        if (tc.extra_content) cur.extra_content = tc.extra_content; // Gemini 的 thought_signature，下一輪要原樣送回
+      }
+    };
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      arm();
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split(/\r?\n/);
+      buf = lines.pop();
+      lines.forEach(handle);
+    }
+    if (buf) handle(buf);
+    // 正常的串流一定以 finish_reason 結束；沒有就是中途被切斷，半截內容不能當成功（交給 chat() 依狀態碼重試）
+    if (!finish) {
+      let err = null;
+      try { const p = JSON.parse(stray); err = Array.isArray(p) ? p[0] : p; } catch { /* 不是 JSON */ }
+      const status = Number(err?.error?.code) || 503;
+      throw new LLMError(err ? friendlyError(status, err, cfg.provider) : 'AI 回應中途中斷，正在重試', { status, provider: cfg.provider, model: cfg.model });
+    }
+    const message = { role: 'assistant', content };
+    const calls = toolCalls.filter(Boolean);
+    if (calls.length) message.tool_calls = calls;
+    return { choices: [{ message }], usage };
+  } catch (e) {
+    if (e instanceof LLMError) throw e;
+    if (signal?.aborted) throw e;
+    if (ctrl.signal.aborted) throw new LLMError(`AI 回應逾時（超過 ${Math.round(timeoutMs / 1000)} 秒沒有回應）`, { status: 408, code: 'timeout', provider: cfg.provider, model: cfg.model });
+    throw new LLMError(`連線失敗：${e.message}`, { status: 0, code: 'network', provider: cfg.provider, model: cfg.model });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
+  }
+}
+
+/**
  * 送一次對話。
  * @param {object} opts
  * @param {Array} opts.messages  OpenAI 格式訊息
  * @param {'main'|'reflect'} [opts.role]  主模型或審題模型
  * @param {boolean} [opts.json]  要求輸出 JSON 物件
  * @param {Array} [opts.tools]  function calling 工具定義
+ * @param {(piece:string, full:string)=>void} [opts.onDelta]  有給就用串流，逐段回報文字
  * @returns {Promise<{content:string, toolCalls:Array, message:object, usage:object, model:string, provider:string, ms:number}>}
  */
-export async function chat({ messages, role = 'main', json = false, tools, toolChoice, temperature, maxTokens, signal, config, timeoutMs = 90000, retries = 2, onRetry } = {}) {
+export async function chat({ messages, role = 'main', json = false, tools, toolChoice, temperature, maxTokens, signal, config, timeoutMs = 90000, retries = 2, onRetry, onDelta } = {}) {
   const cfg = resolveConfig({ role, config });
   if (!cfg.key) throw new LLMError('請於設定輸入 API key', { code: 'no_key', provider: cfg.provider });
 
@@ -113,9 +217,23 @@ export async function chat({ messages, role = 'main', json = false, tools, toolC
   const t0 = Date.now();
   let attempt = 0;
   let current = { ...cfg };
+  const canFallback = () => current.fallbackModel && current.model !== current.fallbackModel;
+  const toFallback = (status) => {
+    setFallback({ from: current.model, to: current.fallbackModel, status, since: Date.now(), until: Date.now() + FALLBACK_STICKY_MS });
+    current = { ...current, model: current.fallbackModel };
+    attempt = 0; // 備援模型有自己完整的重試次數
+  };
+  // 主模型最近才過載：直接從備援開始
+  const fb = getFallback();
+  if (fb && fb.from === current.model && canFallback()) current = { ...current, model: current.fallbackModel };
+  // 串流只用在第一次嘗試：Gemini 忙碌時串流常在中途被切斷，重試改用一次回傳的請求，
+  // 穩定度就和沒有串流時一樣（畫面上已顯示的半截內容會留著，直到完整結果回來）
+  let stream = !!onDelta;
   for (;;) {
     try {
-      const data = await withSlot(() => rawCall(current, body, { signal, timeoutMs }));
+      const data = await withSlot(() => (stream
+        ? rawStream(current, body, { signal, timeoutMs, onDelta })
+        : rawCall(current, body, { signal, timeoutMs })));
       const msg = data?.choices?.[0]?.message || {};
       return {
         content: typeof msg.content === 'string' ? msg.content : '',
@@ -128,6 +246,14 @@ export async function chat({ messages, role = 'main', json = false, tools, toolC
       };
     } catch (e) {
       if (!(e instanceof LLMError) || !RETRYABLE.has(e.status)) throw e;
+      stream = false;
+      // 503／429：不等，直接換備援模型（不同模型的負載與額度分開計算）
+      if (SWITCH_NOW.has(e.status) && canFallback()) {
+        toFallback(e.status);
+        onRetry?.({ status: e.status, attempt: 0, waitMs: 0, fallback: current.model });
+        await sleep(300, signal);
+        continue;
+      }
       if (attempt < retries) {
         attempt += 1;
         // 429（每分鐘額度）：照伺服器說的時間等，最多 60 秒；沒說就等 5、15 秒。其他錯誤用短的指數退避
@@ -138,12 +264,8 @@ export async function chat({ messages, role = 'main', json = false, tools, toolC
         await sleep(wait + Math.random() * 400, signal);
         continue;
       }
-      // 重試用完：若有較穩定的備援模型就換過去再試一次（429 是額度問題，換模型通常沒用，但同家不同模型額度分開計算）
-      if (current.fallbackModel && current.model !== current.fallbackModel) {
-        current = { ...current, model: current.fallbackModel };
-        attempt = retries; // 備援模型只試一次
-        continue;
-      }
+      // 其他暫時性錯誤（500／502／504／逾時）重試用完：也換到備援模型再試
+      if (canFallback()) { toFallback(e.status); continue; }
       throw e;
     }
   }
@@ -166,12 +288,25 @@ export function extractJSON(text) {
 
 /**
  * 要求 JSON 輸出並解析；解析失敗或 validate 不通過時，把錯誤回饋給模型重試一次。
+ * onPartial(data)：用串流接收，邊收邊把「目前為止的 JSON」補齊解析後回報（約每 80ms 一次），
+ * 讓介面可以逐字顯示重點卡片、講解，或算出「已生成 3/10 題」。最後的結果仍以完整 JSON 為準。
  * @returns {Promise<{data:any, raw:object}>}
  */
-export async function chatJSON({ messages, validate, parseRetries = 1, ...opts }) {
+export async function chatJSON({ messages, validate, parseRetries = 1, onPartial, ...opts }) {
   let msgs = messages;
+  let onDelta;
+  let pending = null;
+  if (onPartial) {
+    let last = 0;
+    const flush = (full) => { last = Date.now(); const d = parsePartialJSON(full); if (d) onPartial(delatexDeep(d)); };
+    onDelta = (_, full) => {
+      clearTimeout(pending);
+      if (Date.now() - last > 80) flush(full);
+      else pending = setTimeout(() => flush(full), 80);
+    };
+  }
   for (let i = 0; ; i++) {
-    const raw = await chat({ ...opts, messages: msgs, json: true });
+    const raw = await chat({ ...opts, messages: msgs, json: true, onDelta }).finally(() => clearTimeout(pending));
     try {
       // 模型偶爾會輸出 LaTeX（$n_2$），介面沒有數學排版引擎，統一轉成純文字（n₂）
       const data = delatexDeep(extractJSON(raw.content));

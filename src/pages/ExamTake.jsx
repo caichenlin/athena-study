@@ -4,7 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db.js';
 import { QTYPES } from '../lib/qtypes.js';
-import { Modal, Empty } from '../components/ui.jsx';
+import { Modal, Empty, Skeleton } from '../components/ui.jsx';
 import { IconFlag } from '../components/Icons.jsx';
 
 const fmt = (ms) => {
@@ -88,7 +88,16 @@ export default function ExamTake() {
   const setAns = (qid, v) => { const next = { ...answers, [qid]: v }; setAnswers(next); save({ answers: next }); };
   const toggleFlag = (qid) => { const next = { ...flags, [qid]: !flags[qid] }; setFlags(next); save({ flags: next }); };
 
-  if (exam === undefined || attempt === undefined) return <div className="page"><span className="spinner" /></div>;
+  // 作答頁保持極簡：骨架只畫出題目卡的輪廓
+  if (exam === undefined || attempt === undefined) return (
+    <div className="page" aria-busy="true" aria-label="載入中" style={{ maxWidth: 760, margin: '0 auto' }}>
+      <Skeleton w={160} h={14} />
+      <div className="card" style={{ marginTop: 24, display: 'grid', gap: 14 }}>
+        <Skeleton w={90} h={12} /><Skeleton h={20} /><Skeleton w="70%" h={20} />
+        {[0, 1, 2, 3].map((i) => <Skeleton key={i} h={44} r={10} />)}
+      </div>
+    </div>
+  );
   if (!exam || !attempt) return <div className="page"><Empty title="找不到這次作答" /></div>;
   if (attempt.status !== 'in_progress') { nav(`/app/attempt/${attempt.id}`, { replace: true }); return null; }
   if (answers === null) return null;

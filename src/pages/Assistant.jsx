@@ -8,6 +8,7 @@ import { RichText } from '../components/Sources.jsx';
 import { IconPlus, IconTool } from '../components/Icons.jsx';
 import { startAttempt } from './ExamDetail.jsx';
 import { Link } from 'react-router-dom';
+import { ErrorNote, GenProgress, Caret, StatueArt } from '../components/ui.jsx';
 
 const TOOL_LABEL = {
   list_subjects: '列出科目', search_materials: '檢索講義', get_wrong_answers: '查詢錯題', get_chapter_stats: '查詢各章答對率', create_practice_quiz: '建立練習卷',
@@ -61,12 +62,20 @@ export default function Assistant() {
   const chat = chats?.find((c) => c.id === chatId) || null;
   const [input, setInput] = useState('');
   const [live, setLive] = useState(null); // 進行中的工具呼叫
+  const [stream, setStream] = useState(''); // 串流中的回答
+  const [progress, setProgress] = useState(null); // 建立練習卷時的出題進度
   const [err, setErr] = useState(null);
   const endRef = useRef(null);
+  const scrollRef = useRef(null);
   const ctrl = useRef(null);
 
   useEffect(() => { if (chatId === null && chats?.length) setChatId(chats[0].id); }, [chats, chatId]);
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [chat?.messages?.length, live?.length]);
+  // 串流時：使用者停在底部才自動跟著捲動，往上看舊訊息時不打擾
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el && stream && el.scrollHeight - el.scrollTop - el.clientHeight < 120) el.scrollTop = el.scrollHeight;
+  }, [stream]);
 
   const send = async (text) => {
     const q = (text ?? input).trim();
@@ -89,16 +98,18 @@ export default function Assistant() {
       const res = await askAssistant(history, {
         signal: ctrl.current.signal,
         onEvent: (ev) => {
-          if (ev.type === 'tool_call') steps.push({ name: ev.name, args: ev.args, pending: true });
-          if (ev.type === 'tool_result') { const s = steps.findLast((x) => x.name === ev.name && x.pending); if (s) Object.assign(s, { pending: false, ok: ev.ok, ms: ev.ms }); }
+          if (ev.type === 'delta') { setStream(ev.text); return; }
+          if (ev.type === 'progress') { setProgress(ev.text ? ev : null); return; }
+          if (ev.type === 'tool_call') { setStream(''); steps.push({ name: ev.name, args: ev.args, pending: true }); }
+          if (ev.type === 'tool_result') { setProgress(null); const s = steps.findLast((x) => x.name === ev.name && x.pending); if (s) Object.assign(s, { pending: false, ok: ev.ok, ms: ev.ms }); }
           setLive([...steps]);
         },
       });
       const cur = await db.chats.get(id);
       await db.chats.update(id, { messages: [...cur.messages, { role: 'assistant', content: res.content, trace: res.trace, quiz: res.quiz, at: Date.now() }], updatedAt: Date.now() });
     } catch (e) {
-      if (e.name !== 'AbortError') setErr(e.message);
-    } finally { setLive(null); ctrl.current = null; }
+      if (e.name !== 'AbortError') setErr({ error: e, retry: () => send(q) });
+    } finally { setLive(null); setStream(''); setProgress(null); ctrl.current = null; }
   };
 
   const newChat = () => { setChatId(''); setInput(''); setErr(null); };
@@ -119,9 +130,10 @@ export default function Assistant() {
         </div>
       </aside>
       <section className="chat-main">
-        <div className="chat-scroll">
+        <div className="chat-scroll" ref={scrollRef}>
           {!msgs.length && (
             <div className="chat-empty">
+              <StatueArt n={4} size={96} />
               <div className="eyebrow">Study assistant</div>
               <h1>今天想讀什麼？</h1>
               <p className="muted">助理會自己決定要查講義、查錯題、看各章答對率，或直接幫你出練習卷。每一步用了哪些工具都看得到。</p>
@@ -140,14 +152,17 @@ export default function Assistant() {
           ))}
           {live && (
             <div className="msg assistant">
-              <span className="avatar">A</span>
-              <div className="bubble">
+              <span className="avatar" aria-hidden="true">A</span>
+              <div className="bubble" aria-live="polite" aria-busy="true">
                 <ToolCalls trace={live} live />
-                <div className="row small muted"><span className="spinner" />{live.length ? `正在${TOOL_LABEL[live.at(-1).name] || live.at(-1).name}…` : '思考中…'}</div>
+                {progress && <GenProgress step={progress} />}
+                {stream
+                  ? <div className="stream"><RichText text={stream.replace(/\[\[c:[^\]]*\]?\]?/g, '')} /><Caret /></div>
+                  : !progress && <div className="row small muted thinking"><span className="spinner" aria-hidden="true" />{live.length ? (live.at(-1).pending ? `正在${TOOL_LABEL[live.at(-1).name] || live.at(-1).name}…` : '整理答案中…') : '思考中…'}</div>}
               </div>
             </div>
           )}
-          {err && <div className="notice bad">⚠ {err}</div>}
+          <ErrorNote error={err?.error} onRetry={err?.retry} />
           <div ref={endRef} />
         </div>
         <form className="chat-input" onSubmit={(e) => { e.preventDefault(); send(); }}>
@@ -159,7 +174,7 @@ export default function Assistant() {
               {live ? <button type="button" className="btn" onClick={() => ctrl.current?.abort()}>停止</button> : <button className="btn primary" disabled={!input.trim()}>送出</button>}
             </>
           ) : (
-            <Link className="btn primary" to="/app/settings" style={{ width: '100%' }}>🔒 請於設定輸入 API key 才能和助理對話</Link>
+            <Link className="btn primary locked" to="/app/settings" style={{ width: '100%' }}>請於設定輸入 API key 才能和助理對話</Link>
           )}
         </form>
       </section>

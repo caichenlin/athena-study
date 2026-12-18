@@ -1,7 +1,7 @@
 // 儀表板 + 下一輪規劃：先產生兩次作答紀錄（第 3 章都答錯），再看圖表與 AI 規劃
 import { launch, BASE, sleep, clickText, waitText, setKey, idb } from './helpers.mjs';
 import { loadEnv } from '../../scripts/env.mjs';
-const { browser, page, errors } = await launch();
+const { browser, page, errors } = await launch({ noDemo: true });
 const log = (...a) => console.log('✔', ...a);
 
 async function takeExam(chapters, wrongChapterId, n = 6) {
@@ -29,7 +29,7 @@ async function takeExam(chapters, wrongChapterId, n = 6) {
   }
   await clickText(page, '交卷'); await waitText(page, '確定交卷？'); await clickText(page, '確定交卷', '.modal button');
   await page.waitForFunction(() => document.querySelector('.score-big'), { timeout: 60000 });
-  return page.$eval('.score-big', (x) => x.innerText.replace(/\s+/g, ''));
+  return page.$eval('.score-big', (x) => x.getAttribute('aria-label')); // 分數會滾動，讀最終值
 }
 
 try {

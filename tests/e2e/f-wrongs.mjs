@@ -1,7 +1,7 @@
 // 錯題本：先跑一次考試產生錯題，再測篩選、AI 回頭講解、再練一題類似的
 import { launch, BASE, sleep, clickText, waitText, setKey, idb } from './helpers.mjs';
 import { loadEnv } from '../../scripts/env.mjs';
-const { browser, page, errors } = await launch();
+const { browser, page, errors } = await launch({ noDemo: true });
 const log = (...a) => console.log('✔', ...a);
 try {
   await page.goto(BASE + '#/app/wrongs');
@@ -31,7 +31,7 @@ try {
   }
   await clickText(page, '交卷'); await waitText(page, '確定交卷？'); await clickText(page, '確定交卷', '.modal button');
   await page.waitForFunction(() => document.querySelector('.score-big'), { timeout: 120000 });
-  log('exam submitted, score', await page.$eval('.score-big', (n) => n.innerText.replace(/\s+/g, '')));
+  log('exam submitted, score', await page.$eval('.score-big', (n) => n.getAttribute('aria-label')));
 
   await clickText(page, '到錯題本');
   await waitText(page, '待複習');
@@ -47,7 +47,8 @@ try {
   await waitText(page, 'AI 回頭講解');
   const t0 = Date.now();
   await clickText(page, 'AI 回頭講解', '.wrong-card button');
-  await page.waitForFunction(() => document.querySelector('.ai-explain') || document.querySelector('.wrong-card .notice.bad'), { timeout: 90000 });
+  // 講解改成串流：逐字產生時的外框是 .ai-explain.stream，要等完整結果（不帶 .stream）出來
+  await page.waitForFunction(() => document.querySelector('.ai-explain:not(.stream)') || document.querySelector('.wrong-card .notice.bad, .wrong-card .error-note'), { timeout: 120000 });
   log(`explain in ${((Date.now() - t0) / 1000).toFixed(1)}s:`, (await page.$eval('.ai-explain', (n) => n.innerText.replace(/\s+/g, ' '))).slice(0, 260));
   log('quote verified badge:', await page.$eval('.quote .badge', (n) => n.textContent), '| cites in explanation:', await page.$$eval('.ai-explain .cite', (c) => c.length));
   await page.screenshot({ path: 'tests/e2e/shot-wrongs.png', fullPage: true });

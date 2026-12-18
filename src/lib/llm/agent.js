@@ -8,10 +8,11 @@ import { chat } from './provider.js';
  * @param {Array<{name, description, parameters, run:(args)=>any}>} opts.tools
  * @param {string} [opts.finishTool]  呼叫到這個工具就結束（例如 submit_grade）
  * @param {number} [opts.maxSteps]
- * @param {(ev)=>void} [opts.onEvent]  {type:'tool_call'|'tool_result'|'message', ...}
+ * @param {(ev)=>void} [opts.onEvent]  {type:'tool_call'|'tool_result'|'message'|'delta', ...}
+ * @param {boolean} [opts.stream]  串流：模型直接回答時，文字以 {type:'delta', text} 逐段回報
  * @returns {Promise<{content:string, messages:Array, trace:Array, finish:object|null, steps:number}>}
  */
-export async function runToolLoop({ messages, tools, finishTool, maxSteps = 6, onEvent = () => {}, role = 'main', config, signal, temperature }) {
+export async function runToolLoop({ messages, tools, finishTool, maxSteps = 6, onEvent = () => {}, role = 'main', config, signal, temperature, stream = false }) {
   const schemas = tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
   const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
   const msgs = [...messages];
@@ -19,7 +20,8 @@ export async function runToolLoop({ messages, tools, finishTool, maxSteps = 6, o
   for (let step = 1; step <= maxSteps; step++) {
     // 最後一步若還沒結束，強制呼叫結束工具
     const force = finishTool && step === maxSteps ? { type: 'function', function: { name: finishTool } } : undefined;
-    const res = await chat({ messages: msgs, tools: schemas, toolChoice: force, role, config, signal, temperature });
+    const onDelta = stream ? (_, full) => onEvent({ type: 'delta', step, text: full }) : undefined;
+    const res = await chat({ messages: msgs, tools: schemas, toolChoice: force, role, config, signal, temperature, onDelta });
     const msg = { role: 'assistant', ...res.message };
     if (msg.content == null) msg.content = '';
     const calls = (msg.tool_calls || []).map((tc, i) => ({ ...tc, id: tc.id || `call_${step}_${i}` }));

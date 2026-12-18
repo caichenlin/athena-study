@@ -6,9 +6,29 @@
     <meta name="theme-color" content="#1F3BD6" />
     <title>Athena — AI 讀書夥伴</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231F3BD6'/><text x='32' y='45' font-size='38' text-anchor='middle' fill='%23F6F3EC' font-family='serif'>A</text></svg>" />
+    <meta name="description" content="上傳講義與考古題，速學重點、AI 模擬考、批改、錯題本與弱點分析，陪你規劃下一輪。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+    <!-- 首屏標題的字型子集（scripts/hero-font.mjs 產生，約 4 KB）：預先載入，標題一出現就是正式字型 -->
+    <link rel="preload" href="./fonts/hero-serif-700.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face { font-family: 'Athena Hero'; font-weight: 700; font-display: swap; src: url('./fonts/hero-serif-700.woff2') format('woff2'); }
+    </style>
+    <script>
+      // 只有首頁才預先載入 hero 封面（首屏最大的元素），App 內頁不浪費流量
+      (function () {
+        var h = location.hash;
+        if (h && h !== '#/' && h !== '#') return;
+        var l = document.createElement('link');
+        l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp'; l.fetchPriority = 'high';
+        l.setAttribute('imagesrcset', './assets/hero-poster-1280.webp 1280w, ./assets/hero-poster-1920.webp 1920w');
+        l.setAttribute('imagesizes', '100vw');
+        document.head.appendChild(l);
+      })();
+    </script>
+    <!-- Google Fonts：中文依 unicode-range 分段載入；非同步載入不阻擋首次繪製（display=swap 先用系統字） -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap" /></noscript>
   </head>
   <body>
     <div id="root"></div>

@@ -107,10 +107,15 @@ function slotLine(s) {
   return `第 ${s.slot} 題：${QTYPES[s.type].label}｜章節「${s.chapterTitle}」｜難度 ${DIFFICULTIES[s.difficulty]}${s.feedback ? `\n  ⚠ 上一版被審題退回：${s.feedback}（這次請避免同樣的問題，換一個角度出題）` : ''}`;
 }
 
-async function generateBatch({ slots, passageText, styleText, extra, existing = [], config, signal }) {
+async function generateBatch({ slots, passageText, styleText, extra, existing = [], config, signal, onCount }) {
   const types = [...new Set(slots.map((s) => s.type))];
+  // 串流時數「已經寫完的題目」（有題幹且後面已經開始下一題，或已有詳解），回報進度
+  const onPartial = onCount && ((d) => {
+    const qs = Array.isArray(d?.questions) ? d.questions : [];
+    onCount(qs.filter((q, i) => q?.stem && (i < qs.length - 1 || q.explanation)).length);
+  });
   const { data } = await chatJSON({
-    config, signal,
+    config, signal, onPartial,
     messages: [
       { role: 'system', content: SYSTEM },
       { role: 'user', content: `${styleText}
@@ -202,9 +207,10 @@ function questionForReview(q) {
   return lines.join('\n');
 }
 
-export async function reflect({ questions, passageText, others = [], config, signal }) {
+export async function reflect({ questions, passageText, others = [], config, signal, onCount }) {
+  const onPartial = onCount && ((d) => onCount((Array.isArray(d?.reviews) ? d.reviews : []).filter((r) => r?.verdict === 'pass' || r?.verdict === 'fail').length));
   const { data, raw } = await chatJSON({
-    role: 'reflect', config, signal,
+    role: 'reflect', config, signal, onPartial,
     messages: [
       { role: 'system', content: '你是嚴格的審題委員，負責在考卷發出前逐題檢查品質。使用繁體中文。請先自己解題，再和標示答案比對。' },
       { role: 'user', content: `講義段落（出題範圍）：
@@ -253,7 +259,8 @@ export async function createExam(cfg, { onStep = () => {}, config, signal } = {}
   if (!total) throw new Error('至少要出 1 題');
   if (total > 30) throw new Error('一次最多 30 題');
 
-  onStep('檢索講義相關段落…');
+  // onStep(文字, {phase, done, total, round})：介面依 phase 顯示「檢索講義 → 生成題目 3/10 → AI 審題 3/10」
+  onStep('檢索講義相關段落…', { phase: 'retrieve' });
   const passages = await collectPassages(subjectId, chapters, { focus: cfg.focus || '' });
   if (!passages.length) throw new Error('找不到講義內容，請先上傳講義');
   const { text: passageText, map } = formatPassages(passages, { maxChars: PASSAGE_BUDGET + 2000 });
@@ -267,14 +274,18 @@ export async function createExam(cfg, { onStep = () => {}, config, signal } = {}
   const attempts = new Map(); // slot → 已生成次數
 
   for (let round = 0; round <= MAX_REGEN && pending.length; round++) {
-    onStep(round === 0 ? `生成 ${pending.length} 題…` : `第 ${round} 次重新生成 ${pending.length} 題不合格的題目…`);
+    const genLabel = round === 0 ? '生成題目' : `重新生成不合格的題目（第 ${round} 次）`;
+    const genTotal = pending.length;
+    const genStep = (done) => onStep(`${genLabel} ${done}/${genTotal}…`, { phase: 'generate', done, total: genTotal, round });
+    genStep(0);
     // 分批生成
     const generated = [];
     for (let i = 0; i < pending.length; i += BATCH) {
       const batch = pending.slice(i, i + BATCH);
       // 已通過的題目 + 本輪前面批次的題目，都要避免重複
       const existing = [...bySlot.values(), ...generated.map((g) => g.q).filter(Boolean)].map((q) => q.stem.replace(/\s+/g, ' ').slice(0, 50));
-      const raws = await generateBatch({ slots: batch, passageText, styleText, extra: cfg.extra, existing, config, signal });
+      const before = generated.length;
+      const raws = await generateBatch({ slots: batch, passageText, styleText, extra: cfg.extra, existing, config, signal, onCount: (n) => genStep(Math.min(genTotal, before + n)) });
       for (const s of batch) {
         attempts.set(s.slot, (attempts.get(s.slot) || 0) + 1);
         const raw = raws.find((r) => Number(r.slot) === s.slot) || raws[batch.indexOf(s)];
@@ -284,9 +295,10 @@ export async function createExam(cfg, { onStep = () => {}, config, signal } = {}
     }
     // 結構檢查不過的不用送審
     const toReview = generated.filter((g) => !g.structural).map((g) => g.q);
-    onStep(`AI 審題中（${toReview.length} 題）…`);
+    const revStep = (done) => onStep(`AI 審題 ${done}/${toReview.length}…`, { phase: 'review', done, total: toReview.length, round });
+    revStep(0);
     const others = [...bySlot.values()].map((q) => q.stem.replace(/\s+/g, ' ').slice(0, 60));
-    const reflection = toReview.length ? await reflect({ questions: toReview, passageText, others, config, signal }) : { reviews: [], model: null };
+    const reflection = toReview.length ? await reflect({ questions: toReview, passageText, others, config, signal, onCount: revStep }) : { reviews: [], model: null };
     const rmap = new Map(reflection.reviews.map((r) => [r.slot, r]));
 
     const entry = { round, at: Date.now(), model: reflection.model, items: [] };

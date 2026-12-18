@@ -2,7 +2,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db.js';
 import { buildStudyGuide, generateChapter, isBuilding } from '../lib/features/learn.js';
-import { AiButton, Empty, ErrorNote } from './ui.jsx';
+import { AiButton, ErrorNote, KeyHint, Skeleton, Caret, streamText, StatueArt } from './ui.jsx';
+import { useLive } from '../lib/live.js';
 import { RichText, SourceList } from './Sources.jsx';
 
 function CardDeck({ cards, chapterTitle }) {
@@ -70,15 +71,38 @@ function CardDeck({ cards, chapterTitle }) {
   );
 }
 
+/** 生成中：串流進來的概述與重點卡片逐字出現 */
+function StreamingChapter({ ch }) {
+  const live = useLive(`chapter:${ch.id}`);
+  const cards = (live?.cards || []).filter((c) => c?.title || c?.body);
+  return (
+    <div className="stack" style={{ gap: 20 }} aria-busy="true">
+      <div>
+        <div className="eyebrow">Chapter {ch.order}</div>
+        <h2 style={{ marginBottom: 6 }}>{ch.title}</h2>
+        <div className="row small muted" style={{ gap: 8 }}><span className="spinner" aria-hidden="true" />{ch.status === 'pending' ? '排隊中，前一章整理完就輪到這章…' : live ? `AI 正在撰寫重點（${cards.length} 張卡片）…` : 'AI 正在閱讀這一章的講義…'}</div>
+      </div>
+      {live?.overview ? <p className="lead stream">{streamText(live.overview)}{!cards.length && <Caret />}</p> : <div><Skeleton h={15} /><Skeleton w="80%" h={15} style={{ marginTop: 10 }} /></div>}
+      <div className="grid cols-2">
+        {cards.map((c, k) => (
+          <article key={k} className="card flat study-card-mini stream-in">
+            <div className="eyebrow">{String(k + 1).padStart(2, '0')}</div>
+            <h3>{c.title}</h3>
+            <p className="small" style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{streamText(c.body)}{k === cards.length - 1 && <Caret />}</p>
+          </article>
+        ))}
+        {!cards.length && [0, 1].map((k) => <div key={k} className="card flat"><Skeleton w="40%" h={12} /><Skeleton w="70%" h={18} style={{ marginTop: 12 }} /><Skeleton h={12} style={{ marginTop: 12 }} /><Skeleton w="90%" h={12} style={{ marginTop: 8 }} /></div>)}
+      </div>
+    </div>
+  );
+}
+
 function ChapterView({ ch, subjectId }) {
-  if (ch.status === 'generating' || ch.status === 'pending') {
-    return <div className="card"><div className="row"><span className="spinner" />{ch.status === 'pending' ? '排隊中…' : `AI 正在整理「${ch.title}」…`}</div></div>;
-  }
+  if (ch.status === 'generating' || ch.status === 'pending') return <StreamingChapter ch={ch} />;
   if (ch.status === 'error') {
     return (
       <div className="card stack">
-        <ErrorNote error={`這章整理失敗：${ch.error}`} />
-        <div><AiButton className="btn" onClick={() => generateChapter(subjectId, ch)}>重試這一章</AiButton></div>
+        <ErrorNote error={ch.error} onRetry={() => generateChapter(subjectId, ch)} />
       </div>
     );
   }
@@ -136,15 +160,19 @@ export default function LearnTab({ subject }) {
     try { await buildStudyGuide(subject.id, { onStep: setStep }); setSel(0); } catch (e) { setErr(e.message); } finally { setStep(null); }
   };
 
-  if (chapters === undefined) return <span className="spinner" />;
+  if (chapters === undefined) return <div className="learn-layout"><div className="stack">{[0, 1, 2].map((k) => <Skeleton key={k} h={40} r={10} />)}</div><div className="card"><Skeleton w="30%" h={12} /><Skeleton w="50%" h={26} style={{ marginTop: 12 }} /><Skeleton h={14} style={{ marginTop: 16 }} /></div></div>;
   if (!chapters.length) {
     return (
-      <div className="card" style={{ textAlign: 'center', padding: '48px 20px' }}>
-        <div className="eyebrow">Quick study</div>
-        <h2>讓 AI 幫你把講義整理成重點</h2>
-        <p className="muted" style={{ maxWidth: 520, margin: '0 auto 20px' }}>依內容主題自動分章，每章產生重點卡片、關鍵名詞與「容易考」提示，每一點都附上講義頁碼可以點開對照。</p>
-        {lectureCount === 0 ? <p className="notice warn" style={{ display: 'inline-block' }}>請先在「講義與考古題」上傳講義</p> : <AiButton onClick={build} loading={busy}>{step || '開始整理重點'}</AiButton>}
-        <div style={{ marginTop: 16 }}><ErrorNote error={err} /></div>
+      <div className="card hero-empty">
+        <StatueArt n={1} size={110} />
+        <div>
+          <div className="eyebrow">Quick study</div>
+          <h2>讓 AI 幫你把講義整理成重點</h2>
+          <p className="muted">依內容主題自動分章，每章產生重點卡片、關鍵名詞與「容易考」提示，每一點都附上講義頁碼可以點開對照。</p>
+          {lectureCount === 0 ? <p className="notice warn" style={{ display: 'inline-block' }}>請先在「講義與考古題」上傳講義</p> : <AiButton onClick={build} loading={busy}>{step || '開始整理重點'}</AiButton>}
+          <KeyHint />
+          <ErrorNote error={err} onRetry={build} />
+        </div>
       </div>
     );
   }
@@ -164,7 +192,8 @@ export default function LearnTab({ subject }) {
         <div className="divider" />
         <AiButton className="btn sm" onClick={build} loading={busy}>{step ? '整理中…' : '重新整理全部'}</AiButton>
         {step && <div className="hint" style={{ marginTop: 6 }}>{step}</div>}
-        <ErrorNote error={err} />
+        <KeyHint />
+        <ErrorNote error={err} onRetry={build} />
       </aside>
       <div style={{ minWidth: 0 }}><ChapterView ch={cur} subjectId={subject.id} key={cur.id} /></div>
     </div>

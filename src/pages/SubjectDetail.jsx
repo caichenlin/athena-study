@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, deleteSubjectCascade, deleteMaterialCascade } from '../lib/db.js';
 import { addMaterial, ACCEPT } from '../lib/parse/index.js';
-import { PageHead, Empty, Modal, Progress } from '../components/ui.jsx';
+import { PageHead, Empty, Modal, Progress, PageSkeleton } from '../components/ui.jsx';
 import SubjectForm from '../components/SubjectForm.jsx';
 import { IconEdit, IconTrash, IconUpload } from '../components/Icons.jsx';
 import LearnTab from '../components/LearnTab.jsx';
@@ -50,22 +50,22 @@ function MaterialRow({ m, onPreview, onDelete }) {
   const pageWord = m.fileType === 'pptx' ? '張投影片' : '頁';
   return (
     <div className="file-row">
-      <div className={`file-icon ${m.fileType === 'pptx' ? 'pptx' : 'pdf'}`}>{m.fileType === 'pptx' ? 'PPTX' : 'PDF'}</div>
-      <div style={{ minWidth: 0 }}>
-        <div className="file-name">{m.name}</div>
-        <div className="row small muted" style={{ gap: 8, marginTop: 2 }}>
-          {m.status === 'parsing' && <><span className="badge blue"><span className="spinner" style={{ width: 10, height: 10 }} />解析中</span>{m.pageCount > 0 && <span>{Math.round(m.progress * m.pageCount)} / {m.pageCount} {pageWord}</span>}</>}
-          {m.status === 'ready' && <><span className="badge ok">✓ 已解析</span><span>{m.pageCount} {pageWord}</span><span>· {(m.chars || 0).toLocaleString()} 字</span></>}
+      <div className={`file-icon ${m.fileType === 'pptx' ? 'pptx' : 'pdf'}`} aria-hidden="true">{m.fileType === 'pptx' ? 'PPTX' : 'PDF'}</div>
+      <div className="file-body">
+        <div className="file-name" title={m.name}>{m.name}</div>
+        <div className="meta-list small muted">
+          {m.status === 'parsing' && <><span className="badge blue"><span className="spinner" style={{ width: 10, height: 10 }} aria-hidden="true" />解析中</span>{m.pageCount > 0 && <span>{Math.round(m.progress * m.pageCount)} / {m.pageCount} {pageWord}</span>}</>}
+          {m.status === 'ready' && <><span className="badge ok">✓ 已解析</span><span>{m.pageCount} {pageWord}</span><span>{(m.chars || 0).toLocaleString()} 字</span></>}
           {m.status === 'error' && <span className="badge bad">解析失敗</span>}
-          {m.size > 0 && <span>· {fmtSize(m.size)}</span>}
+          {m.size > 0 && <span>{fmtSize(m.size)}</span>}
         </div>
-        {m.status === 'parsing' && m.pageCount > 0 && <div style={{ marginTop: 6, maxWidth: 280 }}><Progress value={m.progress} /></div>}
+        {m.status === 'parsing' && m.pageCount > 0 && <div style={{ marginTop: 6, maxWidth: 280 }}><Progress value={m.progress} label={`${m.name} 解析進度`} /></div>}
         {m.status === 'error' && <div className="small" style={{ color: 'var(--bad)', marginTop: 4 }}>{m.error}</div>}
         {m.warning && <div className="small" style={{ color: 'var(--warn)', marginTop: 4 }}>⚠ {m.warning}</div>}
       </div>
-      <div className="row" style={{ gap: 6 }}>
+      <div className="file-actions">
         {m.status === 'ready' && <button className="btn sm" onClick={() => onPreview(m)}>查看內容</button>}
-        <button className="btn sm ghost danger" onClick={() => onDelete(m)} aria-label={`刪除 ${m.name}`}><span style={{ width: 16, display: 'inline-flex' }}><IconTrash /></span></button>
+        <button className="btn sm ghost danger icon" onClick={() => onDelete(m)} aria-label={`刪除 ${m.name}`} title="刪除"><IconTrash /></button>
       </div>
     </div>
   );
@@ -83,7 +83,7 @@ function MaterialsTab({ subject }) {
     <>
       <div className="grid cols-2" style={{ alignItems: 'start' }}>
         <section className="card">
-          <div className="row between"><h3>講義</h3><span className="badge">{lectures.length} 份</span></div>
+          <div className="row between"><h2 className="card-title">講義</h2><span className="badge">{lectures.length} 份</span></div>
           <p className="small muted">老師的上課投影片或講義，用來整理重點與出題。</p>
           <Dropzone onFiles={upload('lecture')} label="上傳講義" />
           <div style={{ marginTop: 8 }}>
@@ -91,7 +91,7 @@ function MaterialsTab({ subject }) {
           </div>
         </section>
         <section className="card">
-          <div className="row between"><h3>考古題</h3><span className="badge">{exams.length} 份</span></div>
+          <div className="row between"><h2 className="card-title">考古題</h2><span className="badge">{exams.length} 份</span></div>
           <p className="small muted">選填。上傳後 AI 會分析題型與出題風格，之後出題會模仿它。</p>
           <Dropzone onFiles={upload('pastexam')} label="上傳考古題" />
           <div style={{ marginTop: 8 }}>
@@ -119,12 +119,13 @@ export default function SubjectDetail() {
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
   const tab = TABS.some((t) => t.id === sp.get('tab')) ? sp.get('tab') : 'materials';
-  const subject = useLiveQuery(() => db.subjects.get(id), [id]);
+  // 找不到時回傳 null（之前回傳 undefined，畫面會永遠停在轉圈）
+  const subject = useLiveQuery(() => db.subjects.get(id).then((s) => s ?? null), [id]);
   const [edit, setEdit] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
 
-  if (subject === undefined) return <div className="page"><span className="spinner" /></div>;
-  if (subject === null || !subject) return <div className="page"><Empty title="找不到這個科目" /></div>;
+  if (subject === undefined) return <PageSkeleton />;
+  if (!subject) return <div className="page"><Empty statue={2} title="找不到這個科目" action={<Link className="btn primary" to="/app/subjects">回到所有科目</Link>}>它可能已經被刪除，或網址不完整。</Empty></div>;
 
   return (
     <div className="page">
@@ -132,19 +133,21 @@ export default function SubjectDetail() {
         title={<span className="row" style={{ gap: 14 }}><span className="subject-emblem" style={{ background: subject.color, width: 40, height: 40, fontSize: 20 }}>{subject.emblem}</span>{subject.name}</span>}
         desc={subject.desc}
         actions={<>
-          <button className="btn sm" onClick={() => setEdit(true)}><span style={{ width: 15, display: 'inline-flex' }}><IconEdit /></span>編輯</button>
-          <button className="btn sm danger" onClick={() => setConfirmDel(true)}><span style={{ width: 15, display: 'inline-flex' }}><IconTrash /></span>刪除</button>
+          <button className="btn sm" onClick={() => setEdit(true)}><IconEdit />編輯</button>
+          <button className="btn sm danger" onClick={() => setConfirmDel(true)}><IconTrash />刪除</button>
         </>} />
-      <div className="tabs" role="tablist">
+      <div className="tabs" role="tablist" aria-label="科目內容">
         {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={`tab ${tab === t.id ? 'on' : ''}`} onClick={() => setSp({ tab: t.id }, { replace: true })}>{t.label}</button>)}
       </div>
+      <div className="tab-panel" key={tab}>
       {tab === 'materials' && <MaterialsTab subject={subject} />}
       {tab === 'learn' && <LearnTab subject={subject} />}
       {tab === 'style' && <StyleTab subject={subject} />}
+      </div>
 
       {edit && <SubjectForm open initial={subject} onClose={() => setEdit(false)} onSubmit={async (d) => { await db.subjects.update(id, d); setEdit(false); }} />}
       <Modal open={confirmDel} onClose={() => setConfirmDel(false)} title={`刪除「${subject.name}」？`}
-        footer={<><button className="btn" onClick={() => setConfirmDel(false)}>取消</button><button className="btn primary" style={{ background: 'var(--bad)', borderColor: 'var(--bad)' }} onClick={async () => { await deleteSubjectCascade(id); nav('/app/subjects'); }}>永久刪除</button></>}>
+        footer={<><button className="btn" onClick={() => setConfirmDel(false)}>取消</button><button className="btn danger solid" onClick={async () => { await deleteSubjectCascade(id); nav('/app/subjects'); }}>永久刪除</button></>}>
         <p>這個科目的講義、重點、考試紀錄與錯題都會一起刪除，無法復原。</p>
       </Modal>
     </div>

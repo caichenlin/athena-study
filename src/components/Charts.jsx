@@ -4,19 +4,27 @@ import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Filler,
 } from 'chart.js';
 import { Bar, Line } from 'react-chartjs-2';
+import { prefersReducedMotion } from '../lib/motion.js';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Filler);
 
+// 品牌色：鈷藍（資料）、金（參考線）、大理石灰（格線）。與 base.css 的 CSS 變數同值
 const T = {
-  mark: '#1F3BD6', wash: 'rgba(31,59,214,.10)', text: '#3c3c48', text2: '#6b6b78', grid: '#ebe7dd', surface: '#fffdf8',
+  mark: '#1F3BD6', markSoft: 'rgba(31,59,214,.55)', wash: 'rgba(31,59,214,.08)', text: '#3c3c48', text2: '#62626e', grid: '#ebe7dd', surface: '#fffdf8',
+  ref: '#b8913a', refText: '#7a5c17',
   font: "'Noto Sans TC', system-ui, sans-serif",
 };
 ChartJS.defaults.font.family = T.font;
 ChartJS.defaults.color = T.text2;
 
 const PASS = 60;
+// 減少動態時圖表不做進場動畫
+const anim = () => (prefersReducedMotion() ? false : { duration: 500, easing: 'easeOutQuart' });
 
-/** 參考線：1.5px 虛線、次要文字色，線尾標示名稱與數值 */
+/**
+ * 參考線：1.5px 虛線（金色，和品牌的金色細線一致），標籤放在圖表區外側的留白，
+ * 不會壓到長條（之前「及格 60」會疊在最後一根長條上）。
+ */
 const refLine = {
   id: 'refLine',
   afterDatasetsDraw(chart, _args, opts) {
@@ -26,21 +34,49 @@ const refLine = {
     const scale = horizontal ? scales.y : scales.x;
     const p = scale.getPixelForValue(opts.value);
     ctx.save();
-    ctx.strokeStyle = T.text2; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = T.ref; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
     ctx.beginPath();
     if (horizontal) { ctx.moveTo(a.left, p); ctx.lineTo(a.right, p); } else { ctx.moveTo(p, a.top); ctx.lineTo(p, a.bottom); }
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = T.text2; ctx.font = `12px ${T.font}`;
-    if (horizontal) { ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(`${opts.label} ${opts.value}`, a.right, p + 4); } else { ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`${opts.label} ${opts.value}`, p + 4, a.top - 16 < 0 ? a.top : a.top - 16); }
+    ctx.fillStyle = T.refText; ctx.font = `500 11.5px ${T.font}`;
+    if (horizontal) {
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(opts.label, a.right + 6, p - 7);
+      ctx.fillText(String(opts.value), a.right + 6, p + 8);
+    } else {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText(`${opts.label} ${opts.value}`, p, a.top - 4);
+    }
     ctx.restore();
   },
 };
 ChartJS.register(refLine);
 
-const tooltip = {
-  backgroundColor: '#16161d', titleFont: { family: T.font, weight: '500' }, bodyFont: { family: T.font }, padding: 10, cornerRadius: 8, displayColors: false,
-};
+/**
+ * 自訂 HTML tooltip：紙色底、金色細邊、襯線標題、柔和陰影，和介面其他卡片同一個語彙。
+ * （Chart.js 內建 tooltip 畫在 canvas 上，做不出陰影與字體層次）
+ */
+function htmlTooltip({ chart, tooltip: tt }) {
+  const host = chart.canvas.parentNode;
+  let el = host.querySelector('.chart-tip');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'chart-tip';
+    el.setAttribute('aria-hidden', 'true');
+    host.appendChild(el);
+  }
+  if (tt.opacity === 0) { el.style.opacity = '0'; return; }
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const title = (tt.title || []).map(esc).join(' ');
+  const lines = (tt.body || []).flatMap((b) => b.lines).map(esc);
+  el.innerHTML = `${title ? `<div class="chart-tip-t">${title}</div>` : ''}${lines.map((l, i) => `<div class="${i === 0 ? 'chart-tip-main' : 'chart-tip-sub'}">${l}</div>`).join('')}`;
+  const w = el.offsetWidth;
+  const x = Math.min(Math.max(tt.caretX, w / 2 + 4), host.clientWidth - w / 2 - 4);
+  el.style.opacity = '1';
+  el.style.transform = `translate(${x - w / 2}px, ${tt.caretY - el.offsetHeight - 12}px)`;
+}
+const tooltip = { enabled: false, external: htmlTooltip };
 const axisTicks = { color: T.text2, font: { size: 12 } };
 const gridOn = { color: T.grid, lineWidth: 1, drawTicks: false };
 
@@ -68,10 +104,10 @@ export function ChapterChart({ chapters }) {
   const height = Math.max(140, rows.length * 44 + 50);
   return (
     <>
-      <div style={{ height }}>
+      <div className="chart-box" style={{ height }}>
         <Bar data={data} options={{
-          indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: 400 },
-          layout: { padding: { top: 18, right: 8 } },
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: anim(),
+          layout: { padding: { top: 20, right: 8 } },
           scales: {
             x: { min: 0, max: 100, grid: gridOn, border: { display: false }, ticks: { ...axisTicks, stepSize: 20, callback: (v) => `${v}%` } },
             y: { grid: { display: false }, border: { color: T.grid }, ticks: { ...axisTicks, color: T.text, font: { size: 13 } } },
@@ -101,11 +137,11 @@ export function TrendChart({ trend }) {
   };
   return (
     <>
-      <div style={{ height: 240 }}>
+      <div className="chart-box" style={{ height: 220 }}>
         <Line data={data} options={{
-          responsive: true, maintainAspectRatio: false, animation: { duration: 400 },
+          responsive: true, maintainAspectRatio: false, animation: anim(),
           interaction: { mode: 'index', intersect: false },
-          layout: { padding: { top: 18, right: 12 } },
+          layout: { padding: { top: 18, right: 40 } },
           scales: {
             y: { min: 0, max: 100, grid: gridOn, border: { display: false }, ticks: { ...axisTicks, stepSize: 20 } },
             x: { grid: { display: false }, border: { color: T.grid }, ticks: { ...axisTicks, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
@@ -129,10 +165,10 @@ export function TypeChart({ types }) {
   };
   return (
     <>
-      <div style={{ height: 220 }}>
+      <div className="chart-box" style={{ height: 220 }}>
         <Bar data={data} options={{
-          responsive: true, maintainAspectRatio: false, animation: { duration: 400 },
-          layout: { padding: { top: 18 } },
+          responsive: true, maintainAspectRatio: false, animation: anim(),
+          layout: { padding: { top: 18, right: 40 } },
           scales: {
             y: { min: 0, max: 100, grid: gridOn, border: { display: false }, ticks: { ...axisTicks, stepSize: 25, callback: (v) => `${v}%` } },
             x: { grid: { display: false }, border: { color: T.grid }, ticks: { ...axisTicks, color: T.text } },
