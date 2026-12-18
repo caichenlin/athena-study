@@ -17,7 +17,8 @@ export default function Brand({ size = 40 }) {
     <span className="brand-lockup">
       <Emblem size={size} />
       <span className="brand-text">
-        <span className="brand-name">Athena</span>
+        {/* 兩段之間的空白讓螢幕閱讀器念成「Athena AI 讀書夥伴」而不是黏在一起 */}
+        <span className="brand-name">Athena</span>{' '}
         <span className="brand-sub">AI 讀書夥伴</span>
       </span>
     </span>

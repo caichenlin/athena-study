@@ -242,7 +242,7 @@ export default function Landing() {
     <div className="landing" ref={root} data-tone="night">
       <div className="bg-layer" aria-hidden="true">{['night', 'marble', 'cobalt', 'ink'].map((t) => <i key={t} data-t={t} />)}</div>
       <header className="l-head">
-        <Link to="/" className="l-logo" aria-label="Athena AI 讀書夥伴，回到首頁"><Brand /></Link>
+        <Link to="/" className="l-logo" title="回到首頁"><Brand /></Link>
         <nav className="l-nav">
           <Link to="/app?subject=demo-stats">瀏覽示範</Link>
           <Link className="l-enter" to="/app">進入 App →</Link>

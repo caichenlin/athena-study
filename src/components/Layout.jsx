@@ -42,7 +42,7 @@ function MobileTopBar() {
   }, []);
   return (
     <header className={`m-topbar ${hidden ? 'hide' : ''}`}>
-      <Link to="/" className="m-brand" aria-label="Athena，回到首頁">
+      <Link to="/" className="m-brand" title="回到首頁">
         <Emblem size={28} />
         <span className="brand-name">Athena</span>
       </Link>
@@ -60,7 +60,7 @@ export default function Layout() {
     <div className="app-shell">
       <a className="skip-link" href="#main">跳到主要內容</a>
       <aside className="sidenav">
-        <Link to="/" className="brand" title="回到首頁" aria-label="Athena AI 讀書夥伴，回到首頁">
+        <Link to="/" className="brand" title="回到首頁">
           <Brand />
         </Link>
         <nav aria-label="主選單">
