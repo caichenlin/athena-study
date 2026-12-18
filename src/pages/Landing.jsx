@@ -5,7 +5,6 @@ import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import Statue from '../components/Statue.jsx';
 import '../styles/landing.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -16,42 +15,16 @@ function Lines({ as: Tag = 'h2', lines, className = '' }) {
   return <Tag className={`lines ${className}`}>{lines.map((l, i) => <span className="line" key={i}><span>{l}</span></span>)}</Tag>;
 }
 
-/** 沒有 hero.mp4 時的背景：漂浮的金色光點 */
-function Particles() {
-  const ref = useRef(null);
-  useEffect(() => {
-    const cv = ref.current; const ctx = cv.getContext('2d');
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let w, h, raf; const dpr = Math.min(2, devicePixelRatio || 1);
-    const resize = () => { w = cv.clientWidth; h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-    resize(); addEventListener('resize', resize);
-    const N = Math.round(Math.min(90, (w * h) / 14000));
-    const ps = Array.from({ length: N }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.6 + 0.4, v: Math.random() * 0.25 + 0.05, a: Math.random() * Math.PI * 2 }));
-    const draw = () => {
-      ctx.clearRect(0, 0, w, h);
-      for (const p of ps) {
-        p.y -= p.v; p.a += 0.01; p.x += Math.sin(p.a) * 0.15;
-        if (p.y < -5) { p.y = h + 5; p.x = Math.random() * w; }
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(243,233,207,${0.25 + 0.35 * Math.abs(Math.sin(p.a))})`; ctx.fill();
-      }
-      if (!reduce) raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); };
-  }, []);
-  return <canvas ref={ref} className="particles" aria-hidden="true" />;
-}
-
+/** Hero 背景：循環影片（封面 hero-poster.jpg）；減少動態或影片無法播放時改用靜態 hero.png */
 function HeroMedia() {
-  const [video, setVideo] = useState(true);
+  const [reduce] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [failed, setFailed] = useState(false);
   return (
     <div className="hero-media" aria-hidden="true">
-      <div className="hero-glow" />
-      {video
-        ? <video className="hero-video" src={`${BASE}assets/hero.mp4`} autoPlay muted loop playsInline onError={() => setVideo(false)} />
-        : <Particles />}
-      <div className="hero-vignette" />
+      {reduce || failed
+        ? <img className="hero-bg" src={`${BASE}assets/hero.png`} alt="" />
+        : <video className="hero-bg" src={`${BASE}assets/hero.mp4`} poster={`${BASE}assets/hero-poster.jpg`} autoPlay muted loop playsInline preload="auto" onError={() => setFailed(true)} />}
+      <div className="hero-shade" />
     </div>
   );
 }
@@ -76,7 +49,7 @@ const CHAPTERS = [
     ),
   },
   {
-    no: 'II', key: 'learn', bg: 'cobalt', statue: 2,
+    no: 'II', key: 'learn', bg: 'cobalt', statue: 2, mirror: true,
     eyebrow: 'Quick learn',
     title: ['先抓重點，', '再談熟練。'],
     body: '自動切成章節，每章整理成可翻的重點卡、關鍵名詞與「容易考」提醒。每一點都附出處，懷疑時點一下就看到講義原文。',
@@ -94,7 +67,7 @@ const CHAPTERS = [
     ),
   },
   {
-    no: 'III', key: 'exam', bg: 'ink', statue: 3,
+    no: 'III', key: 'exam', bg: 'ink', statue: 3, mirror: true,
     eyebrow: 'Mock exam',
     title: ['出題的 AI，', '旁邊坐著審題的 AI。'],
     body: '依考古題風格出台灣大學式的考卷：選擇、是非、填空、計算、申論。每題由第二個 AI 檢查是否超出範圍、答案是否正確、題意是否模糊，不合格就重出。',
@@ -123,7 +96,7 @@ const CHAPTERS = [
     ),
   },
   {
-    no: 'V', key: 'plan', bg: 'cobalt', statue: 1,
+    no: 'V', key: 'plan', bg: 'cobalt', statue: null,
     eyebrow: 'Next round',
     title: ['下一輪，', '只練你需要的。'],
     body: '依各章得分率、題型表現與錯題，AI 規劃下一輪的章節比重和難度，每一項都說明理由。你確認之後，一鍵出題。',
@@ -144,7 +117,13 @@ export default function Landing() {
   useEffect(() => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.documentElement.classList.add('landing-html');
-    if (reduce) { root.current.classList.add('static'); return () => document.documentElement.classList.remove('landing-html'); }
+    // 捲動後標題列加上半透明底，內容捲到下面時不會和標誌疊在一起
+    const onScroll = () => root.current?.classList.toggle('scrolled', scrollY > 24);
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    if (reduce) {
+      root.current.classList.add('static');
+      return () => { removeEventListener('scroll', onScroll); document.documentElement.classList.remove('landing-html'); };
+    }
 
     const lenis = new Lenis({ duration: 1.1, smoothWheel: true });
     lenis.on('scroll', ScrollTrigger.update);
@@ -170,6 +149,7 @@ export default function Landing() {
         const tone = sec.dataset.bg || 'night';
         if (tone === current) return;
         current = tone;
+        root.current.dataset.tone = tone;
         gsap.to('.bg-layer', { backgroundColor: COLORS[tone], duration: 0.7, ease: 'power2.inOut', overwrite: true });
       };
       ScrollTrigger.create({ start: 0, end: 'max', onUpdate: syncBg, onRefresh: syncBg });
@@ -179,7 +159,12 @@ export default function Landing() {
         gsap.from(sec.querySelectorAll('.line > span'), { yPercent: 110, duration: 1, ease: 'power4.out', stagger: 0.1, scrollTrigger: { trigger: sec, start: 'top 70%' } });
         gsap.from(sec.querySelectorAll('.ch-body, .ch-no, .ch-eyebrow'), { opacity: 0, y: 24, duration: 1, ease: 'power2.out', stagger: 0.08, scrollTrigger: { trigger: sec, start: 'top 68%' } });
         // 視差：雕像慢、介面卡片快
-        gsap.fromTo(sec.querySelector('.statue'), { yPercent: 12 }, { yPercent: -12, ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true } });
+        const statue = sec.querySelector('.statue');
+        if (statue) {
+          gsap.fromTo(statue, { yPercent: 10 }, { yPercent: -10, ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true } });
+          // 換場：雕像從暗處浮現
+          gsap.from(statue.querySelector('img'), { opacity: 0, scale: 0.94, filter: 'brightness(.6)', duration: 1.4, ease: 'power2.out', scrollTrigger: { trigger: sec, start: 'top 75%' } });
+        }
         gsap.fromTo(sec.querySelector('.mock'), { yPercent: 18, opacity: 0 }, { yPercent: -6, opacity: 1, ease: 'none', scrollTrigger: { trigger: sec, start: 'top 85%', end: 'center 45%', scrub: true } });
         gsap.fromTo(sec.querySelector('.ch-numeral'), { yPercent: 30 }, { yPercent: -30, ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true } });
         // 卡片內的小動畫在進場時播一次
@@ -193,12 +178,13 @@ export default function Landing() {
 
     return () => {
       ctx.revert(); gsap.ticker.remove(tick); lenis.destroy();
+      removeEventListener('scroll', onScroll);
       document.documentElement.classList.remove('landing-html');
     };
   }, []);
 
   return (
-    <div className="landing" ref={root}>
+    <div className="landing" ref={root} data-tone="night">
       <div className="bg-layer" aria-hidden="true" />
       <header className="l-head">
         <Link to="/" className="l-logo"><span className="brand-mark">A</span> Athena</Link>
@@ -231,8 +217,15 @@ export default function Landing() {
             <Lines lines={c.title} />
             <p className="ch-body">{c.body}</p>
           </div>
-          <div className="ch-visual">
-            <Statue n={c.statue} tone={c.bg === 'marble' ? 'light' : 'dark'} />
+          <div className={`ch-visual ${c.statue ? '' : 'no-statue'}`}>
+            {c.statue && (
+              // 三層分工：.statue 做視差、.statue-flip 做左右翻轉、img 做進場淡入，互不覆蓋 transform
+              <div className={`statue statue-${c.statue}`}>
+                <div className={`statue-flip ${c.mirror ? 'mirror' : ''}`}>
+                  <img src={`${BASE}assets/statue-${c.statue}.png`} alt="" draggable="false" loading={i === 0 ? 'eager' : 'lazy'} />
+                </div>
+              </div>
+            )}
             {c.mock}
           </div>
         </section>
