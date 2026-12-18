@@ -176,7 +176,11 @@ export default function Landing() {
     const ctx = gsap.context(() => {
       // Hero：逐行浮現、捲動時文字上移淡出、背景放大（全部只動 transform / opacity）
       gsap.from('.hero .line > span', { yPercent: 110, duration: 1.2, ease: 'power4.out', stagger: 0.12, delay: 0.15 });
-      gsap.from('.hero-sub, .hero-cta, .scroll-cue', { opacity: 0, y: 16, duration: 1, ease: 'power2.out', stagger: 0.1, delay: 0.7 });
+      // 副標是首頁的 LCP 元素（最大的文字區塊）：不能從透明淡入，否則 LCP 要等動畫才記錄，
+      // 而且會把同時下載完的中文字型（約 1.6 MB）算進 LCP 的相依資源，手機 Lighthouse 會從 2 秒跳到 12 秒。
+      // 只做位移；按鈕與捲動提示照樣淡入
+      gsap.from('.hero-sub', { y: 16, duration: 1, ease: 'power2.out', delay: 0.7 });
+      gsap.from('.hero-cta, .scroll-cue', { opacity: 0, y: 16, duration: 1, ease: 'power2.out', stagger: 0.1, delay: 0.8 });
       if (!lite) {
         gsap.to('.hero-copy', { yPercent: -30, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: SCRUB } });
         gsap.to('.hero-media', { scale: 1.12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: SCRUB } });
