@@ -38,6 +38,34 @@ export function delatex(text) {
     .replace(/\\(frac|sqrt|times|cdot|le|ge|leq|geq|neq|approx|mu|sigma|alpha|beta|lambda|pi|sum|log|bar|hat|binom)\b[^\s，。、]*/g, (m) => convert(m));
 }
 
+/**
+ * 移除助理回覆中的連結與網址（助理沒有上網工具，任何網址都是編造的；練習卷一律用聊天中的卡片開啟）
+ * - 整行只有一個連結（「→ [開始練習](https://…)」這種行動按鈕）→ 整行拿掉
+ * - 句中的 [文字](網址) → 只留文字；圖片語法 ![…](…) → 拿掉
+ * - 裸網址 https://…、www.…、<https://…> → 拿掉
+ * - 串流中尚未完成的「[文字](https://…」→ 只留文字
+ * 不影響出處標記 [[c:…]]（後面沒有接括號）
+ */
+export function stripLinks(text) {
+  if (typeof text !== 'string' || !/\]\(|https?:|www\./i.test(text)) return text;
+  const LINK = /!?\[([^\[\]\n]*)\]\(([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)(?:\s+"[^"]*")?\)?/g;
+  const hasLink = (line) => /!?\[[^\[\]\n]*\]\(/.test(line);
+  // 拿掉清單記號、連結、標點與符號（含 emoji、箭頭）後，什麼字都不剩 → 這行只是一顆連結按鈕
+  const onlyLink = (line) => !line.replace(/^\s*(?:[-•*]|\d+[.)、])\s+/, '').replace(LINK, '').replace(/[\s\p{P}\p{S}]/gu, '');
+  return text
+    .split('\n')
+    .filter((line) => !(hasLink(line) && onlyLink(line)))
+    .join('\n')
+    .replace(LINK, (m, label) => (m.startsWith('!') ? '' : label))
+    .replace(/<\s*(?:https?:\/\/|www\.)[^>\s]*>/gi, '')
+    .replace(/(?:https?:\/\/|www\.)[^\s，。、；！？）)\]」』]*/gi, '')
+    .replace(/[（(]\s*[)）]/g, '')
+    .replace(/[ \t]+([，。、；！？])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export function delatexDeep(obj) {
   if (typeof obj === 'string') return delatex(obj);
   if (Array.isArray(obj)) return obj.map(delatexDeep);

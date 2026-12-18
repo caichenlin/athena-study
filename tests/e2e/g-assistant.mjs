@@ -68,6 +68,14 @@ try {
   log('2nd tools:', r2.trace.map((t) => `${t.name}(${t.args.query || ''})`).join(' → '), '| cites rendered:', await page.$$eval('.msg.assistant', (m) => [...m.at(-1).querySelectorAll('.cite')].map((x) => x.textContent).join(', ')));
   console.log('   reply:', r2.content.replace(/\s+/g, ' ').slice(0, 260));
   log('LaTeX left in reply:', /\$|\\(bar|frac|ge|approx)/.test(r2.content));
+  // 不可有假網址或 Markdown 連結：存下的內容與畫面上都檢查；練習卷只能用卡片開
+  const linkRe = /https?:\/\/|www\.|\]\(/i;
+  const shown = await page.$$eval('.msg.assistant .rich', (n) => n.map((x) => x.innerText).join('\n'));
+  const anchors = await page.$$eval('.msg.assistant .rich a[href]', (n) => n.map((a) => a.getAttribute('href')));
+  const linkFree = !linkRe.test(reply.content) && !linkRe.test(r2.content) && !linkRe.test(shown) && anchors.length === 0;
+  log('no links/URLs in replies:', linkFree, linkFree ? '' : JSON.stringify({ q1: reply.content.match(linkRe)?.input?.slice(0, 160), anchors }));
+  if (!linkFree) process.exitCode = 1;
+  log('quiz opened only via card:', await page.$$eval('.msg.assistant', (m) => m.filter((x) => x.querySelector('.quiz-card')).length));
   await page.screenshot({ path: 'tests/e2e/shot-assistant.png' });
   // 開始練習
   await clickText(page, '開始練習');

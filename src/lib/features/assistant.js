@@ -5,7 +5,7 @@ import { runToolLoop } from '../llm/agent.js';
 import { searchMaterials } from '../rag/retrieve.js';
 import { createExam, answerText } from './exam.js';
 import { QTYPES, QTYPE_KEYS } from '../qtypes.js';
-import { delatex } from '../text.js';
+import { delatex, stripLinks } from '../text.js';
 
 const strip = (t) => String(t || '').replace(/\[\[c:[^\]]+\]\]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -144,7 +144,7 @@ export function buildTools({ onQuiz, config, signal, onStep } = {}) {
           kind: 'practice', extra: focus ? `特別加強：${focus}` : '',
         }, { config, signal, onStep });
         onQuiz?.({ examId: exam.id, title: exam.title, count: exam.questions.length, timeLimit: exam.config.timeLimit });
-        return { created: true, examId: exam.id, title: exam.title, questions: exam.questions.length, chapters: picked.map((c) => c.title), reviewSummary: exam.reviewLog.stats, note: '介面上已顯示「開始練習」按鈕，請告訴使用者可以點擊開始。' };
+        return { created: true, examId: exam.id, title: exam.title, questions: exam.questions.length, chapters: picked.map((c) => c.title), reviewSummary: exam.reviewLog.stats, note: '介面會在你的回覆下方自動顯示這份練習卷的卡片（含「開始練習」按鈕）。請用一句話告訴使用者點下方卡片開始；不要輸出任何連結、網址或 Markdown 連結語法。' };
       },
     },
   ];
@@ -162,7 +162,8 @@ ${lines.join('\n') || '（還沒有科目）'}
 你可以使用工具。原則：
 - 問到弱點、表現、哪裡要加強 → 先用 get_chapter_stats，必要時再用 get_wrong_answers 看具體錯在哪
 - 問到觀念、定義、公式 → 先用 search_materials 查講義，回答時在句尾附上工具回傳的 cite 標記（例如 [[c:xxx_p3]]），原樣複製，不要自己編
-- 使用者要練習、出題 → 用 create_practice_quiz；如果使用者問「哪裡弱 + 出題」，先查統計再針對最弱的章節出題
+- 使用者要練習、出題 → 用 create_practice_quiz；如果使用者問「哪裡弱 + 出題」，先查統計再針對最弱的章節出題。練習卷建立後，介面會在你的回覆下方顯示練習卷卡片，只要請使用者「點下方的練習卷卡片開始作答」，不要另外寫「（卡片會顯示在這裡）」之類的佔位文字
+- 絕對不要輸出任何連結或網址：不要寫 http(s)://、www.、也不要用 Markdown 連結語法 [文字](網址)。你沒有上網能力，Athena 也沒有任何對外網址，自己編的連結都是假的、點了會壞掉
 - 一次可以呼叫多個工具，也可以依前一個工具的結果決定下一步
 - 不知道或資料不足時直接說，不要猜。沒有考試紀錄時，建議使用者先考一份模擬考
 - 回答用短段落與條列，不要太長
@@ -194,7 +195,7 @@ export async function askAssistant(history, { onEvent, config, signal } = {}) {
   const trace = res.trace.map((t) => ({ name: t.name, args: t.args, ok: t.ok, ms: t.ms, summary: summarize(t) }));
   let content = res.content;
   if (!content && res.exhausted) content = '（工具呼叫次數到上限，請把問題拆小一點再問一次）';
-  return { content: delatex(sanitizeCites(content, returned)), trace, quiz };
+  return { content: stripLinks(delatex(sanitizeCites(content, returned))), trace, quiz };
 }
 
 function summarize(t) {

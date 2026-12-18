@@ -10,6 +10,7 @@ import { startAttempt } from './ExamDetail.jsx';
 import { Link } from 'react-router-dom';
 import { ErrorNote, GenProgress, Caret, StatueArt } from '../components/ui.jsx';
 import { Emblem } from '../components/Brand.jsx';
+import { stripLinks } from '../lib/text.js';
 
 const TOOL_LABEL = {
   list_subjects: '列出科目', search_materials: '檢索講義', get_wrong_answers: '查詢錯題', get_chapter_stats: '查詢各章答對率', create_practice_quiz: '建立練習卷',
@@ -146,7 +147,8 @@ export default function Assistant() {
               {m.role === 'assistant' && <Emblem size={32} className="avatar" />}
               <div className="bubble">
                 {m.role === 'assistant' && <ToolCalls trace={m.trace} />}
-                {m.role === 'assistant' ? <RichText text={m.content} /> : m.content}
+                {/* 舊對話存下的內容也過濾一次（修正前可能已存了假連結） */}
+                {m.role === 'assistant' ? <RichText text={stripLinks(m.content)} /> : m.content}
                 {m.quiz && <QuizCard quiz={m.quiz} />}
               </div>
             </div>
@@ -158,7 +160,7 @@ export default function Assistant() {
                 <ToolCalls trace={live} live />
                 {progress && <GenProgress step={progress} />}
                 {stream
-                  ? <div className="stream"><RichText text={stream.replace(/\[\[c:[^\]]*\]?\]?/g, '')} /><Caret /></div>
+                  ? <div className="stream"><RichText text={stripLinks(stream.replace(/\[\[c:[^\]]*\]?\]?/g, ''))} /><Caret /></div>
                   : !progress && <div className="row small muted thinking"><span className="spinner" aria-hidden="true" />{live.length ? (live.at(-1).pending ? `正在${TOOL_LABEL[live.at(-1).name] || live.at(-1).name}…` : '整理答案中…') : '思考中…'}</div>}
               </div>
             </div>
