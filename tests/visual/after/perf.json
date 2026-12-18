@@ -1,26 +1,26 @@
 {
   "landing-desktop": {
-    "performance": 87,
+    "performance": 100,
     "performanceRuns": [
+      98,
       100,
-      87,
-      83
+      100
     ],
     "accessibility": 100,
     "bestPractices": 100,
     "FCP": 0.44,
-    "LCP": 2.49,
+    "LCP": 0.44,
     "CLS": 0,
-    "TBT": 40,
-    "SI": 0.94,
-    "totalKB": 3573,
-    "requests": 38,
+    "TBT": 10,
+    "SI": 0.93,
+    "totalKB": 3625,
+    "requests": 39,
     "byType": {
       "Document": 2,
       "Font": 1609,
       "Stylesheet": 184,
-      "Script": 113,
-      "Image": 198,
+      "Script": 112,
+      "Image": 249,
       "Media": 1467
     },
     "top": [
@@ -78,26 +78,26 @@
     "a11yFails": {}
   },
   "landing-mobile": {
-    "performance": 91,
+    "performance": 94,
     "performanceRuns": [
       94,
-      91,
-      63
+      84,
+      96
     ],
     "accessibility": 100,
     "bestPractices": 100,
-    "FCP": 1.07,
-    "LCP": 2.16,
+    "FCP": 1.34,
+    "LCP": 1.34,
     "CLS": 0,
-    "TBT": 287,
-    "SI": 2.29,
-    "totalKB": 2869,
+    "TBT": 228,
+    "SI": 2.53,
+    "totalKB": 2870,
     "requests": 62,
     "byType": {
       "Document": 2,
       "Font": 1608,
       "Stylesheet": 184,
-      "Script": 113,
+      "Script": 112,
       "Image": 166,
       "Media": 795
     },
@@ -156,21 +156,98 @@
     "a11yFails": {}
   },
   "dashboard-desktop": {
-    "performance": 95,
+    "performance": 97,
     "performanceRuns": [
-      92,
-      96,
-      95
+      91,
+      97,
+      97
     ],
-    "accessibility": 97,
+    "accessibility": 100,
     "bestPractices": 100,
-    "FCP": 0.44,
-    "LCP": 1.45,
+    "FCP": 0.53,
+    "LCP": 1.21,
     "CLS": 0,
     "TBT": 0,
-    "SI": 0.87,
-    "totalKB": 2127,
+    "SI": 0.92,
+    "totalKB": 2123,
     "requests": 75,
+    "byType": {
+      "Document": 2,
+      "Font": 1683,
+      "Stylesheet": 181,
+      "Script": 242,
+      "Image": 15
+    },
+    "top": [
+      {
+        "url": "fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+TC:w",
+        "type": "Stylesheet",
+        "kb": 170
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 114
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 97
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 83
+      },
+      {
+        "url": "fonts.gstatic.com/s/notosanstc/v40/-nF7OG829Oofr2wohFbTp9iFOisNA_cTyNromxqQuEMQ2wHYwbnmy1R",
+        "type": "Font",
+        "kb": 83
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 79
+      }
+    ],
+    "a11yFails": {}
+  },
+  "dashboard-mobile": {
+    "performance": 99,
+    "performanceRuns": [
+      99,
+      96,
+      99
+    ],
+    "accessibility": 100,
+    "bestPractices": 100,
+    "FCP": 1.14,
+    "LCP": 1.14,
+    "CLS": 0,
+    "TBT": 118,
+    "SI": 2.37,
+    "totalKB": 2127,
+    "requests": 73,
     "byType": {
       "Document": 2,
       "Font": 1683,
@@ -230,91 +307,6 @@
         "kb": 79
       }
     ],
-    "a11yFails": {
-      "link-in-text-block": [
-        "<a href=\"#/app/settings\">   The link has insufficient color contrast of 1.31:1 with the surrounding text. (Minimum contrast is 3:1, link"
-      ]
-    }
-  },
-  "dashboard-mobile": {
-    "performance": 96,
-    "performanceRuns": [
-      98,
-      96,
-      96
-    ],
-    "accessibility": 97,
-    "bestPractices": 100,
-    "FCP": 1.1,
-    "LCP": 1.1,
-    "CLS": 0,
-    "TBT": 228,
-    "SI": 1.94,
-    "totalKB": 2127,
-    "requests": 73,
-    "byType": {
-      "Document": 2,
-      "Font": 1684,
-      "Stylesheet": 181,
-      "Script": 244,
-      "Image": 15
-    },
-    "top": [
-      {
-        "url": "fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+TC:w",
-        "type": "Stylesheet",
-        "kb": 170
-      },
-      {
-        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
-        "type": "Font",
-        "kb": 114
-      },
-      {
-        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
-        "type": "Font",
-        "kb": 97
-      },
-      {
-        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
-        "type": "Font",
-        "kb": 95
-      },
-      {
-        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
-        "type": "Font",
-        "kb": 95
-      },
-      {
-        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
-        "type": "Font",
-        "kb": 93
-      },
-      {
-        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
-        "type": "Font",
-        "kb": 93
-      },
-      {
-        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
-        "type": "Font",
-        "kb": 83
-      },
-      {
-        "url": "fonts.gstatic.com/s/notosanstc/v40/-nF7OG829Oofr2wohFbTp9iFOisNA_cTyNromxqQuEMQ2wHYwbnmy1R",
-        "type": "Font",
-        "kb": 83
-      },
-      {
-        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
-        "type": "Font",
-        "kb": 79
-      }
-    ],
-    "a11yFails": {
-      "link-in-text-block": [
-        "<a href=\"#/app/settings\">   The link has insufficient color contrast of 1.31:1 with the surrounding text. (Minimum contrast is 3:1, link"
-      ]
-    }
+    "a11yFails": {}
   }
 }
