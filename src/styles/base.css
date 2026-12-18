@@ -205,7 +205,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-6) 0; }
 .emblem img { display: block; width: 40px; height: 40px; object-fit: contain; }
 .brand-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .brand-name { display: block; font-family: var(--display); font-size: 25px; font-weight: 700; letter-spacing: .04em; line-height: .95; white-space: nowrap; }
-.brand-sub { display: block; font-family: var(--sans); font-size: 11px; font-weight: 500; color: #c9a24a; letter-spacing: .14em; white-space: nowrap; }
+/* 品牌金依背景切換，小字都要達 WCAG AA 4.5:1：
+   深色背景（夜藍 6.4、墨黑 7.9）用品牌金 #C9A24A；淺色背景（側欄、大理石）用深金 #7a5c17（5.6–6.1）；
+   鈷藍背景深金只有 1.3:1，改用亮金 #e9cf8b（5.2） */
+:root { --brand-gold: #c9a24a; --brand-gold-on-light: #7a5c17; --brand-gold-on-cobalt: #e9cf8b; }
+.brand-sub { display: block; font-family: var(--sans); font-size: 11px; font-weight: 500; color: var(--brand-gold); letter-spacing: .14em; white-space: nowrap; }
+.sidenav .brand-sub { color: var(--brand-gold-on-light); }
 
 /* 備援模型提示：桌機在側欄底部（內嵌）；手機側欄底部隱藏，改在畫面頂端浮出。都不擋內容 */
 .fallback-note { font-size: var(--fs-caption); color: var(--ink-2); line-height: 1.5; animation: fadeUp var(--dur-2) var(--ease-out); }
@@ -217,7 +222,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-6) 0; }
 .fallback-note.floating { display: none; }
 @media (max-width: 860px) {
   /* 只出現 8 秒、點擊穿透，不擋頂端按鈕 */
-  .fallback-note.floating { display: block; position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; z-index: 40; pointer-events: none; max-width: calc(100vw - 32px); width: max-content; padding: 5px 12px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .97); border: 1px solid var(--line); box-shadow: var(--shadow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fallback-note.floating { display: block; position: fixed; top: calc(56px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; z-index: 40; pointer-events: none; max-width: calc(100vw - 32px); width: max-content; padding: 5px 12px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .97); border: 1px solid var(--line); box-shadow: var(--shadow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fallback-note.floating .fb-why { display: none; }
 }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

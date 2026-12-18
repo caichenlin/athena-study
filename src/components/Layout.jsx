@@ -1,10 +1,10 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { IconHome, IconBook, IconExam, IconWrong, IconChat, IconGear } from './Icons.jsx';
 import { useSettings } from '../lib/hooks.js';
 import { PROVIDERS, hasApiKey } from '../lib/settings.js';
 import { PageSkeleton, FallbackNote } from './ui.jsx';
-import Brand from './Brand.jsx';
+import Brand, { Emblem } from './Brand.jsx';
 
 const NAV = [
   { to: '/app', label: '儀表板', icon: IconHome, end: true },
@@ -14,6 +14,41 @@ const NAV = [
   { to: '/app/assistant', label: '學習助理', icon: IconChat },
   { to: '/app/settings', label: '設定', icon: IconGear },
 ];
+
+/**
+ * 手機版頂部列（只在 ≤860px 顯示，桌機有側邊欄）：徽章＋Athena。
+ * sticky 佔自己的位置，不會永久蓋住內容；往下捲超過 56px 就收起，往上捲立刻出現。
+ */
+function MobileTopBar() {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        const d = y - last;
+        if (y < 56) setHidden(false);
+        else if (d > 6) setHidden(true);
+        else if (d < -6) setHidden(false);
+        if (Math.abs(d) > 6 || y < 56) last = y;
+        ticking = false;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  return (
+    <header className={`m-topbar ${hidden ? 'hide' : ''}`}>
+      <Link to="/" className="m-brand" aria-label="Athena，回到首頁">
+        <Emblem size={28} />
+        <span className="brand-name">Athena</span>
+      </Link>
+    </header>
+  );
+}
 
 const skeletonFor = (path) => (/\/app\/?$|subjects\/?$/.test(path) ? 'grid' : 'list');
 
@@ -43,6 +78,7 @@ export default function Layout() {
         </div>
       </aside>
       <main className="main" id="main" tabIndex={-1}>
+        <MobileTopBar />
         {!keyOn && (
           <div className="demo-banner">
             <span>示範模式：可瀏覽內建科目的完整流程。要上傳自己的講義、即時出題，請先<Link to="/app/settings">設定 API key</Link>。</span>

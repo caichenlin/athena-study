@@ -29,6 +29,10 @@ html.landing-html.lenis, html.landing-html.lenis body { height: auto; }
 .scrolled[data-tone='marble'] .l-head { background: rgba(246, 243, 236, .88); color: var(--ink); box-shadow: 0 1px 0 rgba(22, 22, 29, .06); }
 .l-logo { display: flex; align-items: center; color: inherit; text-decoration: none; }
 .l-logo:hover { text-decoration: none; }
+/* 標題列捲到淺色／鈷藍段落時，金色小字換成對比足夠的版本（深色段落維持品牌金） */
+.scrolled[data-tone='marble'] .l-head .brand-sub { color: var(--brand-gold-on-light); }
+.scrolled[data-tone='cobalt'] .l-head .brand-sub { color: var(--brand-gold-on-cobalt); }
+.l-head .brand-sub { transition: color .5s var(--ease); }
 .l-nav { display: flex; gap: 22px; align-items: center; font-size: 14px; }
 .l-nav a { color: inherit; text-decoration: none; opacity: .85; }
 .l-nav a:hover { opacity: 1; }

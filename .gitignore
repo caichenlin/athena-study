@@ -12,3 +12,5 @@ tests/fixtures/bad.pptx
 tests/e2e/*.png
 # 影片原檔（scripts/optimize-assets.mjs 的輸入），只部署壓縮後的版本
 public/assets/hero-source.mp4
+# Logo 生成原圖（含 Higgsfield 浮水印、網站未使用），只留在本機
+public/assets/athena.png

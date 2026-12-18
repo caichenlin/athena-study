@@ -43,8 +43,9 @@
 .back { font-size: 13px; color: var(--ink-3); display: inline-flex; gap: 4px; align-items: center; min-height: 28px; }
 .back:hover { color: var(--ink); }
 
-.demo-banner { background: var(--ink); color: var(--gold-soft); font-size: 13px; padding: 9px 40px; display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
-.demo-banner::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); flex: none; }
+.demo-banner { background: var(--ink); color: var(--gold-soft); font-size: 13px; padding: 9px 40px; display: flex; gap: var(--sp-3); align-items: flex-start; }
+/* 金點跟第一行文字對齊；不換行，手機文字較長時金點不會獨佔一行 */
+.demo-banner::before { content: ''; width: 6px; height: 6px; margin-top: .6em; border-radius: 50%; background: var(--gold); flex: none; }
 .demo-banner a { color: #fff; text-decoration: underline; }
 .app-boot .page { padding-top: 36px; }
 
@@ -108,6 +109,21 @@ mark { background: #fde68a; color: inherit; padding: 0 1px; border-radius: 2px; 
 .hero-empty h2 { margin: 4px 0 8px; }
 .hero-empty p.muted { max-width: 520px; margin-bottom: var(--sp-5); }
 .hero-empty .statue-art img { max-height: 170px; }
+
+/* 手機版頂部列（桌機隱藏）：48px、sticky 佔自己的位置，往下捲收起、往上捲出現 */
+.m-topbar { display: none; }
+@media (max-width: 860px) {
+  .m-topbar {
+    display: flex; align-items: center; position: sticky; top: 0; z-index: 45;
+    height: calc(48px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 16px 0;
+    background: rgba(255, 253, 248, .94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line-2); transition: transform .25s var(--ease-out);
+  }
+  .m-topbar.hide { transform: translateY(-100%); }
+  .m-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); text-decoration: none !important; }
+  .m-brand .emblem img { width: 28px; height: 28px; }
+  .m-brand .brand-name { font-size: 21px; }
+}
 
 /* ---------- Mobile ---------- */
 @media (max-width: 860px) {
@@ -404,8 +420,8 @@ ul.plain li { margin: 4px 0; font-size: 14px; }
 .chat-input { display: flex; gap: 8px; align-items: flex-end; padding: 12px max(24px, calc((100% - 820px) / 2)) 20px; border-top: 1px solid var(--line-2); background: var(--paper); }
 .chat-input .textarea { min-height: 46px; max-height: 160px; resize: none; }
 @media (max-width: 860px) {
-  /* 底部導覽約 61px＋安全區：對話區高度扣掉它，輸入框不會被蓋住 */
-  .assistant { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: calc(100dvh - 61px - env(safe-area-inset-bottom)); }
+  /* 頂部列 48px＋底部導覽約 61px＋安全區：對話區高度扣掉它們，輸入框不會被蓋住 */
+  .assistant { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: calc(100dvh - 48px - 61px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   .chat-list { display: flex; gap: 6px; padding: 10px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line-2); scrollbar-width: none; }
   .chat-list > .btn { width: auto !important; flex: none; }
   .chat-list .stack { flex-direction: row; margin: 0 !important; }
