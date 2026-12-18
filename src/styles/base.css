@@ -84,6 +84,9 @@ body {
 img, video { max-width: 100%; display: block; }
 a { color: var(--cobalt); text-decoration: none; text-underline-offset: 3px; }
 a:hover { text-decoration: underline; }
+/* 句子中的連結：顏色和周圍文字對比不到 3:1（WCAG 1.4.1），一律加細底線，不能只靠顏色辨識 */
+:is(p, li, .notice, .empty-body, .hint, .key-hint) a:not(.btn) { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+:is(p, li, .notice, .empty-body, .hint, .key-hint) a:not(.btn):hover { text-decoration-color: currentColor; }
 button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3, h4 { font-family: var(--serif); font-weight: 700; line-height: var(--lh-tight); margin: 0 0 .5em; letter-spacing: .01em; }
 h1 { font-size: var(--fs-h1); }

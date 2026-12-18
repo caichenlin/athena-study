@@ -1,0 +1,320 @@
+{
+  "landing-desktop": {
+    "performance": 87,
+    "performanceRuns": [
+      100,
+      87,
+      83
+    ],
+    "accessibility": 100,
+    "bestPractices": 100,
+    "FCP": 0.44,
+    "LCP": 2.49,
+    "CLS": 0,
+    "TBT": 40,
+    "SI": 0.94,
+    "totalKB": 3573,
+    "requests": 38,
+    "byType": {
+      "Document": 2,
+      "Font": 1609,
+      "Stylesheet": 184,
+      "Script": 113,
+      "Image": 198,
+      "Media": 1467
+    },
+    "top": [
+      {
+        "url": "assets/hero.mp4",
+        "type": "Media",
+        "kb": 1467
+      },
+      {
+        "url": "fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+TC:w",
+        "type": "Stylesheet",
+        "kb": 170
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 97
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 83
+      },
+      {
+        "url": "fonts.gstatic.com/s/notosanstc/v40/-nF7OG829Oofr2wohFbTp9iFOisNA_cTyNromxqQuEMQ2wHYwbnmy1R",
+        "type": "Font",
+        "kb": 83
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 79
+      }
+    ],
+    "a11yFails": {}
+  },
+  "landing-mobile": {
+    "performance": 91,
+    "performanceRuns": [
+      94,
+      91,
+      63
+    ],
+    "accessibility": 100,
+    "bestPractices": 100,
+    "FCP": 1.07,
+    "LCP": 2.16,
+    "CLS": 0,
+    "TBT": 287,
+    "SI": 2.29,
+    "totalKB": 2869,
+    "requests": 62,
+    "byType": {
+      "Document": 2,
+      "Font": 1608,
+      "Stylesheet": 184,
+      "Script": 113,
+      "Image": 166,
+      "Media": 795
+    },
+    "top": [
+      {
+        "url": "assets/hero-720.mp4",
+        "type": "Media",
+        "kb": 795
+      },
+      {
+        "url": "fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+TC:w",
+        "type": "Stylesheet",
+        "kb": 170
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 97
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 83
+      },
+      {
+        "url": "fonts.gstatic.com/s/notosanstc/v40/-nF7OG829Oofr2wohFbTp9iFOisNA_cTyNromxqQuEMQ2wHYwbnmy1R",
+        "type": "Font",
+        "kb": 83
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 79
+      }
+    ],
+    "a11yFails": {}
+  },
+  "dashboard-desktop": {
+    "performance": 95,
+    "performanceRuns": [
+      92,
+      96,
+      95
+    ],
+    "accessibility": 97,
+    "bestPractices": 100,
+    "FCP": 0.44,
+    "LCP": 1.45,
+    "CLS": 0,
+    "TBT": 0,
+    "SI": 0.87,
+    "totalKB": 2127,
+    "requests": 75,
+    "byType": {
+      "Document": 2,
+      "Font": 1683,
+      "Stylesheet": 181,
+      "Script": 244,
+      "Image": 15
+    },
+    "top": [
+      {
+        "url": "fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+TC:w",
+        "type": "Stylesheet",
+        "kb": 170
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 114
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 97
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 83
+      },
+      {
+        "url": "fonts.gstatic.com/s/notosanstc/v40/-nF7OG829Oofr2wohFbTp9iFOisNA_cTyNromxqQuEMQ2wHYwbnmy1R",
+        "type": "Font",
+        "kb": 83
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 79
+      }
+    ],
+    "a11yFails": {
+      "link-in-text-block": [
+        "<a href=\"#/app/settings\">   The link has insufficient color contrast of 1.31:1 with the surrounding text. (Minimum contrast is 3:1, link"
+      ]
+    }
+  },
+  "dashboard-mobile": {
+    "performance": 96,
+    "performanceRuns": [
+      98,
+      96,
+      96
+    ],
+    "accessibility": 97,
+    "bestPractices": 100,
+    "FCP": 1.1,
+    "LCP": 1.1,
+    "CLS": 0,
+    "TBT": 228,
+    "SI": 1.94,
+    "totalKB": 2127,
+    "requests": 73,
+    "byType": {
+      "Document": 2,
+      "Font": 1684,
+      "Stylesheet": 181,
+      "Script": 244,
+      "Image": 15
+    },
+    "top": [
+      {
+        "url": "fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+TC:w",
+        "type": "Stylesheet",
+        "kb": 170
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 114
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 97
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 95
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 93
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 83
+      },
+      {
+        "url": "fonts.gstatic.com/s/notosanstc/v40/-nF7OG829Oofr2wohFbTp9iFOisNA_cTyNromxqQuEMQ2wHYwbnmy1R",
+        "type": "Font",
+        "kb": 83
+      },
+      {
+        "url": "fonts.gstatic.com/s/notoseriftc/v37/XLYgIZb5bJNDGYxLBibeHZ0BhnIET3FsCN0FAgvgEq4qZwtrwBrhpw",
+        "type": "Font",
+        "kb": 79
+      }
+    ],
+    "a11yFails": {
+      "link-in-text-block": [
+        "<a href=\"#/app/settings\">   The link has insufficient color contrast of 1.31:1 with the surrounding text. (Minimum contrast is 3:1, link"
+      ]
+    }
+  }
+}
