@@ -35,7 +35,7 @@ export function Modal({ open, onClose, title, children, wide, footer }) {
 export function PageHead({ eyebrow, title, desc, back, actions, art }) {
   return (
     <header className={`page-head ${art ? 'with-art' : ''}`}>
-      {art && <StatueArt n={art} size={92} className="page-head-art" />}
+      {art && <StatueArt n={art} size={92} className="page-head-art" eager />}
       <div>
         {back && <Link className="back" to={back.to}>← {back.label}</Link>}
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
@@ -161,11 +161,12 @@ export function ErrorNote({ error, onRetry }) {
 }
 
 /** 小尺寸雕像插圖（App 內頁用，240px WebP，約 15 KB） */
-export function StatueArt({ n = 1, className = '', size = 120 }) {
+// eager：首屏可見的位置（頁首）要立刻載入——延遲載入會讓它成為很晚才出現的 LCP 元素
+export function StatueArt({ n = 1, className = '', size = 120, eager = false }) {
   return (
     <picture className={`statue-art ${className}`}>
       <source type="image/webp" srcSet={`${BASE}assets/statue-${n}-240.webp`} />
-      <img src={`${BASE}assets/statue-${n}.png`} alt="" width={size} height={Math.round(size * 1.3)} loading="lazy" decoding="async" />
+      <img src={`${BASE}assets/statue-${n}.png`} alt="" width={size} height={Math.round(size * 1.3)} loading={eager ? 'eager' : 'lazy'} decoding="async" {...(eager ? { fetchpriority: 'high' } : {})} />
     </picture>
   );
 }
