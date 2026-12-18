@@ -7,6 +7,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { prefersReducedMotion, isLowEndDevice } from '../lib/motion.js';
+import Brand from '../components/Brand.jsx';
 import '../styles/landing.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -190,13 +191,15 @@ export default function Landing() {
       // 每次捲動都重新判斷「目前在畫面 55% 高度的那一段」，快速跳轉（點連結、拖捲軸）也不會停在錯的顏色。
       const blocks = gsap.utils.toArray('.hero, .chapter, .finale');
       let current = null;
+      // 先存下節點：離開首頁時 ScrollTrigger 可能在元件卸載後還觸發一次 onRefresh，那時 root.current 已是 null
+      const landingEl = root.current;
       const syncBg = () => {
         const line = innerHeight * 0.55;
         const sec = blocks.find((b) => { const r = b.getBoundingClientRect(); return r.top <= line && r.bottom > line; }) || blocks.at(-1);
         const tone = sec.dataset.bg || 'night';
         if (tone === current) return;
         current = tone;
-        root.current.dataset.tone = tone;
+        if (landingEl) landingEl.dataset.tone = tone;
       };
       ScrollTrigger.create({ start: 0, end: 'max', onUpdate: syncBg, onRefresh: syncBg });
       syncBg();
@@ -239,7 +242,7 @@ export default function Landing() {
     <div className="landing" ref={root} data-tone="night">
       <div className="bg-layer" aria-hidden="true">{['night', 'marble', 'cobalt', 'ink'].map((t) => <i key={t} data-t={t} />)}</div>
       <header className="l-head">
-        <Link to="/" className="l-logo"><span className="brand-mark">A</span> Athena</Link>
+        <Link to="/" className="l-logo" aria-label="Athena AI 讀書夥伴，回到首頁"><Brand /></Link>
         <nav className="l-nav">
           <Link to="/app?subject=demo-stats">瀏覽示範</Link>
           <Link className="l-enter" to="/app">進入 App →</Link>

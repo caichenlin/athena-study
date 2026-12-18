@@ -4,6 +4,7 @@ import { IconHome, IconBook, IconExam, IconWrong, IconChat, IconGear } from './I
 import { useSettings } from '../lib/hooks.js';
 import { PROVIDERS, hasApiKey } from '../lib/settings.js';
 import { PageSkeleton, FallbackNote } from './ui.jsx';
+import Brand from './Brand.jsx';
 
 const NAV = [
   { to: '/app', label: '儀表板', icon: IconHome, end: true },
@@ -24,9 +25,8 @@ export default function Layout() {
     <div className="app-shell">
       <a className="skip-link" href="#main">跳到主要內容</a>
       <aside className="sidenav">
-        <Link to="/" className="brand" title="回到首頁">
-          <span className="brand-mark" aria-hidden="true">A</span>
-          <span><span className="brand-name">Athena</span><span className="brand-sub">AI 讀書夥伴</span></span>
+        <Link to="/" className="brand" title="回到首頁" aria-label="Athena AI 讀書夥伴，回到首頁">
+          <Brand />
         </Link>
         <nav aria-label="主選單">
           {NAV.map(({ to, label, icon: I, end }) => (

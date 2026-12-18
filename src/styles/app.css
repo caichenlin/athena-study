@@ -9,9 +9,6 @@
 /* 側邊欄右緣一條金色細線（首頁的金線語彙） */
 .sidenav::after { content: ''; position: absolute; top: 0; right: 0; width: 1px; height: 180px; background: linear-gradient(180deg, rgba(184, 145, 58, .6), transparent); pointer-events: none; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; color: var(--ink); text-decoration: none !important; border-radius: var(--radius); }
-.brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--cobalt); color: var(--marble); display: grid; place-items: center; font-family: var(--display); font-size: 22px; font-weight: 700; box-shadow: 0 0 0 1px rgba(184, 145, 58, .5) inset; }
-.brand-name { display: block; font-family: var(--display); font-size: 24px; font-weight: 700; letter-spacing: .04em; line-height: 1; }
-.brand-sub { display: block; font-size: 11px; color: var(--ink-3); letter-spacing: .12em; margin-top: 3px; }
 .navlink {
   position: relative; display: flex; align-items: center; gap: var(--sp-3); padding: 10px 12px; margin: 2px 0; min-height: 44px;
   border-radius: var(--radius); color: var(--ink-2); font-size: 14.5px; font-weight: 500; text-decoration: none !important;
@@ -395,7 +392,9 @@ ul.plain li { margin: 4px 0; font-size: 14px; }
 .bubble .stream .rich > :last-child { display: inline; }
 .bubble .gen-progress { margin-top: 4px; }
 .thinking { min-height: 24px; }
-.avatar { width: 30px; height: 30px; border-radius: 9px; background: var(--ink); color: var(--gold-soft); display: grid; place-items: center; font-family: var(--display); font-weight: 700; flex: none; }
+/* AI 頭像：品牌徽章 */
+.avatar { flex: none; }
+.avatar img { width: 32px; height: 32px; }
 .tool-calls { margin: -2px 0 10px; font-size: 13px; background: var(--marble); border-radius: var(--r-sm); padding: 6px 10px; }
 .tool-calls summary { cursor: pointer; color: var(--ink-2); display: flex; gap: 6px; align-items: center; min-height: 28px; }
 .tool-calls ol { margin: 8px 0 2px; padding-left: 1.3em; }

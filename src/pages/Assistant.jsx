@@ -9,6 +9,7 @@ import { IconPlus, IconTool } from '../components/Icons.jsx';
 import { startAttempt } from './ExamDetail.jsx';
 import { Link } from 'react-router-dom';
 import { ErrorNote, GenProgress, Caret, StatueArt } from '../components/ui.jsx';
+import { Emblem } from '../components/Brand.jsx';
 
 const TOOL_LABEL = {
   list_subjects: '列出科目', search_materials: '檢索講義', get_wrong_answers: '查詢錯題', get_chapter_stats: '查詢各章答對率', create_practice_quiz: '建立練習卷',
@@ -142,7 +143,7 @@ export default function Assistant() {
           )}
           {msgs.map((m, i) => (
             <div key={i} className={`msg ${m.role}`}>
-              {m.role === 'assistant' && <span className="avatar">A</span>}
+              {m.role === 'assistant' && <Emblem size={32} className="avatar" />}
               <div className="bubble">
                 {m.role === 'assistant' && <ToolCalls trace={m.trace} />}
                 {m.role === 'assistant' ? <RichText text={m.content} /> : m.content}
@@ -152,7 +153,7 @@ export default function Assistant() {
           ))}
           {live && (
             <div className="msg assistant">
-              <span className="avatar" aria-hidden="true">A</span>
+              <Emblem size={32} className="avatar" />
               <div className="bubble" aria-live="polite" aria-busy="true">
                 <ToolCalls trace={live} live />
                 {progress && <GenProgress step={progress} />}

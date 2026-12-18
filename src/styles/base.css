@@ -198,6 +198,15 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-6) 0; }
 .error-note { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-3); text-align: left; }
 .error-note strong { display: block; font-weight: 700; }
 .error-note .btn { background: #fff; }
+/* 品牌標誌（首頁標題列、App 側邊欄共用）：徽章＋Athena（Cormorant Garamond）＋金色小字。
+   文字用 currentColor，深色背景自動變淺；徽章是不透明的奶油色圓底，深淺背景都維持原樣 */
+.brand-lockup { display: inline-flex; align-items: center; gap: 10px; color: inherit; line-height: 1; }
+.emblem { display: block; flex: none; }
+.emblem img { display: block; width: 40px; height: 40px; object-fit: contain; }
+.brand-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.brand-name { display: block; font-family: var(--display); font-size: 25px; font-weight: 700; letter-spacing: .04em; line-height: .95; white-space: nowrap; }
+.brand-sub { display: block; font-family: var(--sans); font-size: 11px; font-weight: 500; color: #c9a24a; letter-spacing: .14em; white-space: nowrap; }
+
 /* 備援模型提示：桌機在側欄底部（內嵌）；手機側欄底部隱藏，改在畫面頂端浮出。都不擋內容 */
 .fallback-note { font-size: var(--fs-caption); color: var(--ink-2); line-height: 1.5; animation: fadeUp var(--dur-2) var(--ease-out); }
 .fallback-note code { font-family: var(--mono, ui-monospace, monospace); font-size: 11px; color: var(--ink); }

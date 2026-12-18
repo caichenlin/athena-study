@@ -320,6 +320,16 @@ LLM 心算不可靠。讓模型呼叫計算機，學生寫「Z = −1.25」時�
 ### 素材來源
 - 首頁的雕像圖（`statue-1～4.png`）、背景影片（`hero.mp4`）、影片封面（`hero-poster.jpg`）與靜態背景（`hero.png`）都由 **Higgsfield（Nano Banana 3）** 生成。
 - **後製處理**：雕像去背成透明 PNG、裁掉生成平台的浮水印、影片的運鏡（鏡頭移動）是後製加上的。
+- **Logo**（`athena-emblem.png` 徽章、`logo-full.png` 徽章＋文字、`favicon-32/64/180.png`）同樣由 **Higgsfield（Nano Banana 3）** 生成，裁切、去背後使用。
+
+### Logo 換上（取代原本的藍色方塊「A」）
+- **標題列與 App 側邊欄**：共用 `src/components/Brand.jsx`——徽章約 40px ＋「Athena」（Cormorant Garamond）＋小字「AI 讀書夥伴」（金色 `#C9A24A`）。文字用 `currentColor`，首頁捲到深色段落（夜藍、鈷藍、墨黑）時自動變白、大理石段落變深色；徽章本身是不透明的奶油色圓底，深淺背景都維持原樣。`Brand.jsx` 不引用其他模組，首頁不會因此多載入 App 的程式。
+- **學習助理**的 AI 頭像也從黑底「A」換成徽章，全站不再有舊標誌。
+- **分頁圖示**：`favicon-32.png`、`favicon-64.png`（`<link rel="icon" sizes>`，瀏覽器依螢幕密度挑選），`favicon-180.png` 設為 `apple-touch-icon`。
+- **WebP**：`scripts/optimize-logo.mjs` 用 sharp 輸出 `athena-emblem-96.webp`（5.5 KB，一般螢幕）、`athena-emblem-256.webp`（17 KB，高解析螢幕）、`logo-full.webp`；`<picture>` 優先用 WebP，PNG（248 KB）當後備。
+- **檢查**：桌機 1440、手機 390（3 倍解析度）截圖首頁標題列的三種狀態（頂端、大理石段、鈷藍段）、App 側邊欄、學習助理頭像；量測徽章 40×40、文字沒有被裁切、都在可視範圍內，分頁圖示三個檔案都正確載入。手機版 App 原本就沒有側邊欄（改成底部導覽），所以手機只在首頁標題列看得到 logo。
+- **已知取捨**：指定的金色 `#C9A24A` 在深色背景對比足夠（夜藍 6.4:1、墨黑 7.9:1），但在淺色背景（App 側邊欄 2.3:1、首頁大理石段標題列 2.2:1）和鈷藍（3.3:1）低於 WCAG AA 小字要求的 4.5:1。依指定的品牌色保留；若要全站 AA，可在淺色背景改用較深的金 `#7a5c17`（5.6:1）。
+- **順手修正**：從首頁進入 App 時，ScrollTrigger 在首頁元件卸載後還會觸發一次背景換色，讀到 `null` 而報錯；改成在 effect 開始時先存下節點。
 
 ### 做了什麼
 - **Hero**：全螢幕背景改用 `hero.mp4`（自動播放、靜音、循環、`playsinline`，封面 `hero-poster.jpg`），上面疊兩層深色漸層遮罩：上下壓暗、標題後方再加一層，讓白色標題清楚，同時保留右側雅典娜像的光。系統開啟「減少動態效果」或影片無法播放時，只顯示靜態的 `hero.png`。手機直式畫面把影片焦點移到右側，讓雕像留在畫面內。
